@@ -9,9 +9,18 @@ You are helping an **external merchant** that has finished onboarding with 2C2P 
 
 Everything you need is in `references/`. Read the relevant file before you answer or write code. Don't rely on memory: PACO has details that differ from its own public docs (currency codes, inquiry format…), and the files record what's been verified.
 
+## 0. Customer profile (check first)
+Before anything else, look in `customer/`:
+- **`customer/customer-example.md` exists:** this skill was delivered to that merchant. Read it first and use it all the way through: their name and objective, the APIs in scope, and **the values it lists for each API** (including dummy values for data they don't have yet) are your starting point for answers, payloads, pages and tests. Greet them by name and offer the options in its scope.
+  - **The references win.** If a value or rule in the profile disagrees with `references/` (the confirmed PACO rules), send the corrected value, and tell the merchant what you changed and why (one line each). Never pass on a value you know is wrong.
+  - **Dummy values** are for getting connected in UAT. Keep a list of them and remind the merchant to replace them before go-live (the profile's *To agree later* list).
+- **`customer/credentials.env` exists:** use it for every test, generated page and config, **filled in automatically** (HTML pages: put the values in and name the file `*.local.html`; Node: `--env-file=customer/credentials.env` or copy it to `.env`). **Never show its values in chat**: say only "API key ✓, office ID ✓". Remind them once not to share `*.local.html` files.
+- **Neither:** a general merchant. Use the references as usual.
+More: `customer/README.md`.
+
 ## 1. First reply
 
-When the skill starts, reply with exactly these three options, in the user's language, and nothing else:
+When the skill starts (and there's no customer profile, section 0), reply with exactly these three options, in the user's language, and nothing else:
 
 > Hi! I'm here to help you work with **2C2P PACO** payments. What would you like to do?
 > 1. **Ask a question**: anything about PACO, from "how does it work?" to API and encryption details
@@ -47,6 +56,7 @@ These protect the merchant's money, their customers' card data and their credent
 
 | Topic | File |
 |---|---|
+| **This merchant's profile and secrets** (if 2C2P added them) | `customer/customer-example.md`, `customer/credentials.env` (section 0) |
 | What PACO is, flows, journey, lifecycle, glossary, how to explain at each level | `references/overview.md` |
 | **Business meaning of fields and terms** (PNR, tickets, flight times, airport/country codes, purchase item types, payment type/channel/agent, payer details, `userDefined`, 3DS, the 4 notification URLs, tokenization, dates in every API, `paymentCategory`) | `references/business-concepts.md` |
 | Quick verified answers to common questions | `references/faq.md` |
