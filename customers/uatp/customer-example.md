@@ -1,6 +1,6 @@
 # Customer profile: UATP One
 
-As of 2026-12-04. Based on UATP's integration spec and the sample data they gave 2C2P (ARC Visa sample), **checked against the skill's confirmed PACO rules**. Where UATP's spec disagreed with the confirmed rules, this profile already uses the corrected value and says why (*Corrections* below). The AI follows this profile first and the skill's references for everything else.
+As of 2026-12-08 (first UAT tests done). Based on UATP's integration spec and the sample data they gave 2C2P (ARC Visa sample), **checked against the skill's confirmed PACO rules**. Where UATP's spec disagreed with the confirmed rules, this profile already uses the corrected value and says why (*Corrections* below). The AI follows this profile first and the skill's references for everything else.
 
 ## Who and what
 | Item | Value |
@@ -14,7 +14,15 @@ As of 2026-12-04. Based on UATP's integration spec and the sample data they gave
 | Name clash | "UATP" here is the **merchant**, not the UATP airline card scheme. Their payments are Visa/Mastercard, so rules the references give for "UATP cards" (e.g. no partial settlement) **don't apply** to them. |
 | Currency | THB only (2 decimals) |
 | Office ID, API key, keys | in `customer/credentials.env` (never in this file or in chat) |
+| Message format | **UAT: plain JSON** (agreed with 2C2P for now). **Production: JOSE**, required. If UATP asks how to do JOSE: say production needs it, and **2C2P will send the JOSE setup when it's time**. Don't walk them through key generation or the Portal upload yet. |
 | How to talk to them | Developer level, business reason first (SKILL.md rule 12). Reply in their language. |
+
+## ⚠️ Known errors found in UAT (read first)
+| You get | Cause | Do |
+|---|---|---|
+| `PC-B050035` "No payment routings found that matches payment conditions" on `/nonUi` | **no `purchaseItemize`** in the request. UATP's office routing is set up for `ticket` items, so **every payment must carry at least one `ticket` item** (confirmed in UAT 2026-12-08: same payment fails without the item, passes with it) | add `purchaseItemize` with one `ticket` item per ticket, adding up to the total (see *Values to send*) |
+| `PC-B050035` although the item is there | something else the routing doesn't accept: card, amount, `request3dsFlag` | remove one part at a time and resend; tell 2C2P which part fails (`references/troubleshooting.md`) |
+| Postman / old code "works" with `purchaseItems` | wrong field name: PACO **ignores unknown names without an error**, so no item was sent | use exactly `purchaseItemize` |
 
 ## Office setup 2C2P must confirm (before the first test)
 UATP's flow only works if the office is set up for it. Put any unconfirmed item on the PO list.
@@ -28,11 +36,11 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | Refunds by API | **enabled** (off by default) | every refund fails with `PC-B050096` |
 | Refund maker | a `localMakerChecker.maker.username` value (UATP's system name) | `PC-B050039` |
 | Cards | Visa and Mastercard enabled | `PC-B051402` |
-| JOSE in UAT (plain JSON gets HTTP 415) | UATP's signing + encryption public keys uploaded in the **UAT** PACO Portal | `PC-T051908` (no public key set) |
+| JOSE (**production**, later) | UATP's signing + encryption public keys uploaded in the PACO Portal. 2C2P tells UATP when and how | `PC-T051908` (no public key set) |
 
 ## Connection
 - Base URL: UAT `https://core.demo-paco.2c2p.com/api/2.0`, production `https://core.paco.2c2p.com/api/2.0` (2C2P confirms at onboarding).
-- Header `apiKey` from `credentials.env`. Production: **JOSE** on every call with a body (`Content-Type: application/jose`, `Accept: application/jose`). **UAT needs JOSE too**: plain JSON got HTTP 415 on UATP's UAT account (2026-12-08). Before the first test: UATP's two public keys uploaded to the UAT PACO Portal, and PACO's UAT public keys + key ID in `credentials.env` (`PACO_UAT_PLAIN_JSON=false`).
+- Header `apiKey` from `credentials.env`. Production: **JOSE** on every call with a body (`Content-Type: application/jose`, `Accept: application/jose`). **UAT: plain JSON** (`Content-Type: application/json`; `credentials.env` has `PACO_UAT_PLAIN_JSON=true`). JOSE is for production: 2C2P will send the setup steps when it's time.
 - Call from UATP's server whose IP 2C2P allowlisted.
 - `requestMessageID`: a new UUID for every request, retries included. `requestDateTime`: current UTC time with `Z`.
 
@@ -107,7 +115,7 @@ Dummy values in this example: `cardExpiryMMYY`, `pnrCode`, `billingAddress`, pas
 | HTTP 200, `PC-B050000`, `paymentStatus` `A` / `PA` | **approved** | store `orderNo`, `controllerInternalID`, `invoiceNo2C2P`, `approvalCode`, masked card. Treat as approved; confirm with Inquiry if anything looked odd (timeout, retry) |
 | **HTTP 202** with an error code and `failedReason` | **declined / failed** (a decline comes back as 202, not 4xx) | not approved. Store `responseCode` and `failedReason` |
 | HTTP 202 with `PC-B050001` / `PC-B050002` | should not happen with `request3dsFlag` `N` | not approved; contact 2C2P |
-| HTTP 400 / 401 / 415 | request rejected (field, API key, JOSE) | fix and resend with a new `requestMessageID` (same `orderNo` is fine after a 400) |
+| HTTP 400 / 401 / 415 | request rejected (field, API key, format). **`PC-B050035` = the `ticket` item is missing** (see *Known errors*) | fix and resend with a new `requestMessageID` (same `orderNo` is fine after a 400) |
 | timeout / no answer | unknown | **run Inquiry** before retrying |
 Decide from `apiResponse.responseCode`, never from the HTTP status alone. Common codes: `PC-B050008` CVV (CVV bypass missing), `PC-B050033` duplicate payment, `PC-B050031` authorization failed, `PC-B050032` acquirer call failed, `PC-B051800` field format (the message names the field). Full list: `references/troubleshooting.md`.
 
@@ -163,4 +171,4 @@ Only after the payment is **settled**. Partial refunds allowed, up to the settle
 ## To agree later (after the first successful connection)
 - Replace dummies: real `pnrCode` (2C2P to confirm the final value), card expiry, flight numbers, passenger email, billing address, refund `maker.username`.
 - Which extra fields matter most for 2C2P / the acquirer (e.g. passenger details, tickets, `userDefined` fields).
-- Production: JOSE keys and key ID exchanged, production IP allowlisted, production domain and API key.
+- Production: JOSE (2C2P sends the steps: UATP's key pairs, public keys uploaded to the Portal, test JOSE in UAT first), production IP allowlisted, production domain and API key.

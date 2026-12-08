@@ -22,8 +22,8 @@ PACO_SIGNING_PUBLIC_KEY=
 MERCHANT_SIGNING_PRIVATE_KEY=
 MERCHANT_ENCRYPTION_PRIVATE_KEY=
 
-# true = try plain JSON first in UAT; false = always JOSE (HTTP 415 with plain JSON means false)
-PACO_UAT_PLAIN_JSON=false
+# true = plain JSON in UAT; false = JOSE (HTTP 415 with plain JSON means your UAT account needs JOSE). Production: always JOSE.
+PACO_UAT_PLAIN_JSON=true
 `;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const canPick = typeof window !== 'undefined' && 'showOpenFilePicker' in window;

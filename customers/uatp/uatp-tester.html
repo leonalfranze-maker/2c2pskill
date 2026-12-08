@@ -72,7 +72,7 @@
 <body>
 <main>
   <h1>UATP One · PACO UAT tester</h1>
-  <p class="sub">Send a <b>/nonUi</b> airline card payment with your profile's data, then check it with <b>Inquiry</b>, and try <b>Void</b> and <b>Refund</b>. UAT sandbox, JOSE (signed + encrypted in this browser), for testing only. Your credentials stay in <code>credentials.env</code>: this page holds none.</p>
+  <p class="sub">Send a <b>/nonUi</b> airline card payment with your profile's data, then check it with <b>Inquiry</b>, and try <b>Void</b> and <b>Refund</b>. UAT sandbox, plain JSON (production will use JOSE: 2C2P will send the setup), for testing only. Your credentials stay in <code>credentials.env</code>: this page holds none.</p>
 
   <section class="card">
     <h2>1 · Connection <span class="pill">UAT</span></h2>
@@ -84,7 +84,7 @@
     <div class="grid" style="margin-top:12px">
       <div><label for="baseUrl">Base URL</label><input id="baseUrl" value="https://core.demo-paco.2c2p.com/api/2.0" readonly></div>
       <div><label for="fmt">Message format</label>
-        <select id="fmt"><option value="jose">JOSE: signed + encrypted (your UAT account needs this)</option><option value="json">Plain JSON (only if 2C2P says your account allows it)</option></select></div>
+        <select id="fmt"><option value="json">Plain JSON (UAT)</option><option value="jose">JOSE: signed + encrypted (production; 2C2P will send the setup)</option></select></div>
     </div>
     <p class="hint" style="margin-top:10px">Run this on the computer / network whose IP 2C2P allowlisted for UAT. Otherwise the connection is reset before PACO answers (not a code problem).</p>
   </section>
@@ -383,8 +383,8 @@ PACO_SIGNING_PUBLIC_KEY=
 MERCHANT_SIGNING_PRIVATE_KEY=
 MERCHANT_ENCRYPTION_PRIVATE_KEY=
 
-# true = try plain JSON first in UAT; false = always JOSE (HTTP 415 with plain JSON means false)
-PACO_UAT_PLAIN_JSON=false
+# true = plain JSON in UAT; false = JOSE (HTTP 415 with plain JSON means your UAT account needs JOSE). Production: always JOSE.
+PACO_UAT_PLAIN_JSON=true
 `;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const canPick = typeof window !== 'undefined' && 'showOpenFilePicker' in window;
@@ -552,7 +552,7 @@ PACO_UAT_PLAIN_JSON=false
     $('kid').value = env.PACO_KEY_ID || PacoJose.UAT_KID;
     $('kPacoEnc').value = env.PACO_ENCRYPTION_PUBLIC_KEY || ''; $('kPacoSig').value = env.PACO_SIGNING_PUBLIC_KEY || '';
     $('kMerSig').value = env.MERCHANT_SIGNING_PRIVATE_KEY || ''; $('kMerEnc').value = env.MERCHANT_ENCRYPTION_PRIVATE_KEY || '';
-    $('fmt').value = /^(true|1|yes)$/i.test(env.PACO_UAT_PLAIN_JSON || '') ? 'json' : 'jose';
+    $('fmt').value = /^(false|0|no)$/i.test(env.PACO_UAT_PLAIN_JSON || '') ? 'jose' : 'json';
   } });
 
 
