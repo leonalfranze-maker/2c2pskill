@@ -391,12 +391,18 @@ PACO_UAT_PLAIN_JSON=false
 
   function parseEnv(text) {
     const env = {}; const lines = String(text).split(/\r?\n/);
+    let last = null;
     for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (!m) continue;
+      // A key pasted as several lines of Base64 (no quotes, no PEM header): join the lines to the key above.
+      // Base64 has no "_" and "=" only at the very end, so these lines can't be mistaken for NAME=value lines.
+      const line = lines[i].trim();
+      if (last && /^[A-Za-z0-9+/]+={0,2}$/.test(line) && (/^[A-Za-z0-9+/]{40,}$/.test(env[last]) || (env[last] === '' && line.length >= 40))) { env[last] += line; continue; }
+      const m = lines[i].match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (!m) { last = null; continue; }
       let v = m[2];
       if (/^"/.test(v) && !/^".*"$/.test(v)) { while (++i < lines.length) { v += '\n' + lines[i]; if (/"\s*$/.test(lines[i])) break; } }
       else if (/^-----BEGIN [A-Z ]+-----$/.test(v)) { while (++i < lines.length) { v += '\n' + lines[i].trim(); if (/^-----END /.test(lines[i].trim())) break; } } // PEM pasted over several lines
       env[m[1]] = v.replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/\\n/g, '\n').trim();
+      last = m[1];
     }
     return env;
   }
