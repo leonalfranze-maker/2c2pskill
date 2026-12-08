@@ -55,15 +55,38 @@ const PacoJose = (() => {
     return d;
   }
 
+  // What kind of key is this? Used to explain a key that won't import.
+  function describeKey(text) {
+    let label, d;
+    try { ({ label, der: d } = parseKey(text)); } catch { return 'not Base64 / PEM: check that the whole key is on one line (or in quotes) and nothing is cut off'; }
+    if (/ENCRYPTED/.test(label)) return 'a password-protected private key: export it without a password (PKCS#8)';
+    if (/CERTIFICATE/.test(label)) return 'a certificate';
+    const hex = Array.from(d.slice(0, 64), (b) => b.toString(16).padStart(2, '0')).join('');
+    if (hex.includes('2a8648ce3d0201')) return 'an EC key, not RSA: PACO needs RSA (4096) keys';
+    let kids; try { kids = children(readTlv(d, 0)); } catch { return 'not a key (the data is cut off or isn\'t a key)'; }
+    if (kids[0]?.tag === 0x30 && kids[1]?.tag === 0x03) return 'a PUBLIC key';
+    if (kids.length === 2 && kids[0].tag === 0x02 && kids[1].tag === 0x02) return 'a PUBLIC key (PKCS#1)';
+    if (kids[0]?.tag === 0x30 && kids[1]?.tag === 0x04) return 'a password-protected private key: export it without a password (PKCS#8)';
+    if (kids[0]?.tag === 0x02 && (kids[1]?.tag === 0x30 || kids.length >= 9)) return 'a private key';
+    return 'not a recognisable RSA key';
+  }
+
   const PSS = { name: 'RSA-PSS', hash: 'SHA-256' };
   const OAEP = { name: 'RSA-OAEP', hash: 'SHA-1' }; // JWA "RSA-OAEP" = SHA-1 / MGF1-SHA-1
   async function importKeys(k) {
-    const imp = async (what, fn) => { try { return await fn(); } catch (e) { throw new Error(`${what}: ${e.message || 'not a valid RSA key'}`); } };
+    const imp = async (what, fn, text, wantPrivate) => {
+      try { return await fn(); } catch (e) {
+        const kind = describeKey(text);
+        const hint = wantPrivate && /PUBLIC/.test(kind) ? ' Put the PRIVATE key here: the one "Generate my 2 key pairs" wrote into the file (or your merchant-…-private.pem). The public key is the one you upload to the PACO Portal.'
+          : !wantPrivate && kind === 'a private key' ? ' Put PACO\'s PUBLIC key here (or leave it empty in UAT to use the built-in one). Never share a private key.' : '';
+        throw new Error(`${what}: this is ${kind}.${hint}`);
+      }
+    };
     return {
-      merchantSigningPrivate: await imp('Your signing private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantSigningPrivateKey), PSS, false, ['sign'])),
-      merchantEncryptionPrivate: await imp('Your encryption private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantEncryptionPrivateKey), OAEP, false, ['decrypt'])),
-      pacoEncryptionPublic: await imp('PACO encryption public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoEncryptionPublicKey), OAEP, false, ['encrypt'])),
-      pacoSigningPublic: await imp('PACO signing public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoSigningPublicKey), PSS, false, ['verify'])),
+      merchantSigningPrivate: await imp('MERCHANT_SIGNING_PRIVATE_KEY', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantSigningPrivateKey), PSS, false, ['sign']), k.merchantSigningPrivateKey, true),
+      merchantEncryptionPrivate: await imp('MERCHANT_ENCRYPTION_PRIVATE_KEY', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantEncryptionPrivateKey), OAEP, false, ['decrypt']), k.merchantEncryptionPrivateKey, true),
+      pacoEncryptionPublic: await imp('PACO_ENCRYPTION_PUBLIC_KEY', () => crypto.subtle.importKey('spki', toSpki(k.pacoEncryptionPublicKey), OAEP, false, ['encrypt']), k.pacoEncryptionPublicKey, false),
+      pacoSigningPublic: await imp('PACO_SIGNING_PUBLIC_KEY', () => crypto.subtle.importKey('spki', toSpki(k.pacoSigningPublicKey), PSS, false, ['verify']), k.pacoSigningPublicKey, false),
     };
   }
 
@@ -129,5 +152,5 @@ const PacoJose = (() => {
     encryption: 'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAviq4wrTmVMkRHouiHLUonJ1d6ss6nNreJ0JWpLwmTwAM7l35g8AFIvE8PqwWevtjuil9JZ1T1zwQTP8aM3s5/RzX5yFIhec/O14jib7Nmi4jACeJqDlHsnYzeCPw8WOhgmxWKHcORNLpn68jgnhLrKwh3Mooz/hXtIwGuNe/pYU7i/QaiuOjtmIcQ3yxJWjiHsllaogobZjbwMzwhp1fJ6ELmZp0FJvDrE8dn4UU9yzPFNzQ4gJzJAS/JKLXjfDw5mDQdw80vbzYuxksU0bc/3+DwY6hqaVJsP2AST7dCTR1wYzevzPxp0HMDmz1Ia/hSrmTPRhSa0qvxHMriVHUJvJeLTNI3cWM0RI9ukR7/v6vcf8ZwOZ+u7w4YfLpPCQFN7zGUN9Hho0pWBVYOstqsF5h/ZgBOlEHgSYY3CJdscV1+vKUvmFPiwkOdVxhc571RX56o+V71ZIGjXeYeqd3KNnND1JNsOn4hRPbk8Cl0e8CfZnEePfqtbFQGrzRU3GvSXscMb51TlvZu9i0toJdIJ4DiOCkUlB2sDI4x7N9ROOEbAD8uv68/jZqTM2paUNRN7Xvaa2LUCis3acadiyLt0tpuOT0sY2OejhLJshwNfTfc67gdtCJ3diddZWkXYpBgkMhuVj3TSx85sUklbGGJkzkwNsC0JhMSo7ZqbYxczECAwEAAQ==',
     signing: 'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAkEOCDQxCbyv/n1jadyDDL9KLRddF7W2eVNf7GwVeqlq3CVor0QHiU+yweO3b622NZAPDBy/GFeJJH5lwdJUbYojFWtHUqYN7/HoTHF50KhAbLMhnllsULuyVgG1l3m9xSjRJtQSaIZP5jF4LSM+m69Xd7U2qoTczMOaNZ36yWZzxN/OUQMjb2cWeZCLhVPf6zJwA35kC57NK2n1DDvvyFvLnh9gBd8EOkJuT9us1r01Ya3XpFHhXy1fTg9bmWXDMwMm5stnhmGOF2d6Uv4rYGqk67nRzX0ZEGrWW6X0tzeQESkQShx0algKIXeM/2RBfit1QHDHhI70CYTqt1eG05Cpr5u7FdvD4pk8fqfW8xJsmoZisQNQnov0oriUqrB1wZvWL8+calfoX0nxWMVlP37LspA6O2+dlnjFxpDQSjnfWVFyS6fKvr8jXWI6KG6L11J+yAXY4KjqGK+wEnH2yf8tK8NLkIAWNstlUQrycEkk4mP6ElKwkOMpRND0ArG1cG0uMx+VXd1vrWG6UePa+GHmgHbgLSkjI3hpz3wbpE5cbp73dbIgryeC0AeLY7kKDt7pMQpkg3gNxcvTGXjZYc1TQ5siuD1RBJUR5Lv/P8jjyQnB4D67AEuL1pw5acKQ3tfOEF+iuzzzV5zeSj5T5rYR1GpuPOqTz97AWSxawDUsCAwEAAQ==',
   };
-  return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: UAT_PACO_KEYS.kid, UAT_PACO_KEYS };
+  return { describeKey, importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: UAT_PACO_KEYS.kid, UAT_PACO_KEYS };
 })();

@@ -34,6 +34,7 @@ PACO_UAT_PLAIN_JSON=false
       const m = lines[i].match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (!m) continue;
       let v = m[2];
       if (/^"/.test(v) && !/^".*"$/.test(v)) { while (++i < lines.length) { v += '\n' + lines[i]; if (/"\s*$/.test(lines[i])) break; } }
+      else if (/^-----BEGIN [A-Z ]+-----$/.test(v)) { while (++i < lines.length) { v += '\n' + lines[i].trim(); if (/^-----END /.test(lines[i].trim())) break; } } // PEM pasted over several lines
       env[m[1]] = v.replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/\\n/g, '\n').trim();
     }
     return env;
