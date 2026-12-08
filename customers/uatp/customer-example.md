@@ -14,6 +14,7 @@ As of 2026-12-08 (first UAT tests done). Based on UATP's integration spec and th
 | Name clash | "UATP" here is the **merchant**, not the UATP airline card scheme. Their payments are Visa/Mastercard, so rules the references give for "UATP cards" (e.g. no partial settlement) **don't apply** to them. |
 | Currency | THB only (2 decimals) |
 | Office ID, API key, keys | in `customer/credentials.env` (never in this file or in chat) |
+| Card data and PCI DSS | `/nonUi` sends full card numbers from UATP's server, so UATP is in **full PCI DSS scope**: agree it with 2C2P before go-live; never log or store card number or CVV (SKILL.md rule 8). |
 | Message format | **UAT: plain JSON** (agreed with 2C2P for now). **Production: JOSE**, required. If UATP asks how to do JOSE: say production needs it, and **2C2P will send the JOSE setup when it's time**. Don't walk them through key generation or the Portal upload yet. |
 | How to talk to them | Developer level, business reason first (SKILL.md rule 12). Reply in their language. |
 
@@ -59,12 +60,12 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | `creditCardDetails.cvvCode` | `-` (no CVV; needs CVV bypass on the office) | fixed |
 | `transactionAmount` | THB, 2 decimals, 12-digit `amountText` | UATP |
 | `notificationUrls.*` | four HTTPS URLs on UATP's domain. No browser is involved, so the three redirect URLs only need to be valid; `backendUrl` must answer HTTP 200 at once (JOSE body in production) | UATP |
-| `purchaseItemize[]` | **Required on every payment**: the office's payment routing is set up for `ticket` items, so a payment without an item gets `PC-B050035`. One item per ticket: `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>`, `purchaseItemPrice` (THB); items add up to the total (≤ 20 items) | UATP |
+| `purchaseItemize[]` | **Required on every payment**: the office's payment routing is set up for `ticket` items, so a payment without an item gets `PC-B050035`. **Exactly one `ticket` item** for the whole payment (each item type may appear only once, else `PC-B050087`): `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>` (several tickets: list the numbers, ≤ the description limit), `purchaseItemPrice` = the total (THB) | UATP |
 | `airlineData.bookingReference.pnrCode` | exactly 6 letters/digits. **Dummy:** `TBD001` | dummy |
 | `airlineData.bookingReference.bookingDateTime` | ticket issue date, **UTC with `Z`**: `2026-12-01T00:00:00Z` | UATP |
 | `airlineData.agency.name` / `code` | ≤ 50 / ≤ 20, optional | UATP |
 | `airlineData.flightSegments[]` | per leg: `sequenceNo` (1, 2…), `marketingAirlineCode` (2 letters), `marketingFlightNo` (**1–4 digits; dummy `0000` if unknown**), `departure` / `arrival` each with `airportCode` (3 IATA letters), **`countryCode` (3-digit ISO numeric: TLV `376`, JFK `840`)**, `dateTime` (**local airport time, no `Z`**). Optional: `flightType`, `isStopOver`, `fareClass` (1 letter), `fareBasisCode` | UATP |
-| `airlineData.tickets[]` | optional: `passengerSequenceNo`, `ticketNo`, `ticketIssueDate` (**UTC with `Z`**) | UATP |
+| `airlineData.tickets[]` | optional: `ticketNo`, `ticketIssueDate` (**UTC with `Z`**). UATP's spec also had `passengerSequenceNo`: it isn't in PACO's confirmed field list, so leave it out (an unknown name is ignored silently) until 2C2P confirms it | UATP |
 | `airlineData.passengers[]` | `sequenceNo`, `firstName` and `lastName` (both `LASTNAME/ FIRSTNAME`, cut to 64), `email` (**dummy if unknown:** `passenger1@example.invalid`) | UATP / dummy |
 | `billingAddress` | **required with `airlineData`.** **Dummy:** `billAddrLine1` `N/A`, `billAddrCity` `Bangkok`, `billAddrPostCode` `10110`, `billAddrCountry` `764` | dummy |
 
@@ -102,7 +103,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
         "arrival": { "airportCode": "JFK", "countryCode": "840", "dateTime": "2026-12-20T19:55:00" },
         "isStopOver": true, "fareClass": "H", "fareBasisCode": "HJMIUS" }
     ],
-    "tickets": [ { "passengerSequenceNo": 1, "ticketNo": "1111111111111", "ticketIssueDate": "2026-12-01T00:00:00Z" } ],
+    "tickets": [ { "ticketNo": "1111111111111", "ticketIssueDate": "2026-12-01T00:00:00Z" } ],
     "passengers": [ { "sequenceNo": 1, "firstName": "LASTNAME/ NAME", "lastName": "LASTNAME/ NAME", "email": "passenger1@example.invalid" } ]
   }
 }
@@ -112,7 +113,7 @@ Dummy values in this example: `cardExpiryMMYY`, `pnrCode`, `billingAddress`, pas
 ### Reading the result
 | Response | Means | UATP does |
 |---|---|---|
-| HTTP 200, `PC-B050000`, `paymentStatus` `A` / `PA` | **approved** | store `orderNo`, `controllerInternalID`, `invoiceNo2C2P`, `approvalCode`, masked card. Treat as approved; confirm with Inquiry if anything looked odd (timeout, retry) |
+| HTTP 200, `PC-B050000`, `paymentStatus` `A` / `PA` | **approved** | store `orderNo`, `controllerInternalID`, `invoiceNo2C2P`, `approvalCode`, masked card. Approved. **Confirm with Inquiry** before treating it as final (ticketing, reconciliation): the golden rule |
 | **HTTP 202** with an error code and `failedReason` | **declined / failed** (a decline comes back as 202, not 4xx) | not approved. Store `responseCode` and `failedReason` |
 | HTTP 202 with `PC-B050001` / `PC-B050002` | should not happen with `request3dsFlag` `N` | not approved; contact 2C2P |
 | HTTP 400 / 401 / 415 | request rejected (field, API key, format). **`PC-B050035` = the `ticket` item is missing** (see *Known errors*) | fix and resend with a new `requestMessageID` (same `orderNo` is fine after a 400) |
@@ -139,7 +140,7 @@ Only after the payment is **settled**. Partial refunds allowed, up to the settle
   "refundAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
   "localMakerChecker": { "maker": { "username": "uatp-one-system" } } }
 ```
-- **Full refund: leave `refundItems` out.** Partial refund of a payment with ticket items: send `refundItems` (`purchaseItemType` `ticket`, `purchaseItemPriceBase` per ticket), adding up to the refund amount.
+- **Full refund: leave `refundItems` out.** Partial refund of a payment with ticket items: send `refundItems` with **one** `ticket` entry whose `purchaseItemPriceBase` = the refund amount.
 - `maker.username` **dummy** `uatp-one-system` until 2C2P confirms the value.
 - **Read the result from `data.paymentStatusInfo.paymentStep`, not the HTTP status** (200 or 202): `RF` / `RS` = refunded; `RP` / `RP2` / `RI` = pending (approval or review). A failed refund is HTTP 400.
 - **Store `data.refundNo`** (`<orderNo>-R01`): the inquiry APIs don't return it.
