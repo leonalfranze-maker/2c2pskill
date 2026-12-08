@@ -122,7 +122,7 @@
         <div><label for="cardExp">cardExpiryMMYY <span class="pill dummy">dummy</span></label><input id="cardExp" value="1230" maxlength="4" inputmode="numeric"></div>
       </div>
       <div class="g3" style="margin-top:12px">
-        <div><label for="cvv">cvvCode</label><input id="cvv" value="-" readonly></div>
+        <div><label for="cvv">cvvCode <span class="pill">- = no CVV</span></label><input id="cvv" value="-" maxlength="4" autocomplete="off"></div>
         <div><label for="tds">request3dsFlag</label><input id="tds" value="N" readonly></div>
         <div><label for="cat">paymentCategory</label><input id="cat" value="ECOM" readonly></div>
       </div>
@@ -627,7 +627,7 @@ PACO_UAT_PLAIN_JSON=false
       paymentCategory: 'ECOM',
       paymentType: $('ptype').value,
       request3dsFlag: 'N',
-      creditCardDetails: { cardNumber: card, cardExpiryMMYY: exp, cvvCode: '-' },
+      creditCardDetails: { cardNumber: card, cardExpiryMMYY: exp, cvvCode: ($('cvv').value.trim() || '-') },
       transactionAmount: total,
       notificationUrls: {
         confirmationUrl: $('uConf').value.trim(), failedUrl: $('uFail').value.trim(),
