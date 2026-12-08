@@ -24,7 +24,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | No 3DS | 3DS settings in the PACO Portal (payment routing, PSP profile) allow `N` | `PC-B050035` / `PC-B050036` |
 | **No capture call** | **Auto settlement** | payments stay at `A` / `PA` (approved, never captured) |
 | Ticket items | purchase item type `ticket` set up on the office | `PC-B050041` |
-| Ticket items | the office's **payment routing accepts payments with purchase items** (seen in UAT 2026-12-08: same payment passes without `purchaseItemize`, fails with a `ticket` item) | `PC-B050035` (no payment routing) |
+| Ticket items | the office's **payment routing accepts payments with purchase items** (UAT 2026-12-08: the full example passes with `airlineData` + `billingAddress` and **without** `purchaseItemize`; adding one `ticket` item gives `PC-B050035`) | `PC-B050035` (no payment routing) |
 | Refunds by API | **enabled** (off by default) | every refund fails with `PC-B050096` |
 | Refund maker | a `localMakerChecker.maker.username` value (UATP's system name) | `PC-B050039` |
 | Cards | Visa and Mastercard enabled | `PC-B051402` |
@@ -51,7 +51,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | `creditCardDetails.cvvCode` | `-` (no CVV; needs CVV bypass on the office) | fixed |
 | `transactionAmount` | THB, 2 decimals, 12-digit `amountText` | UATP |
 | `notificationUrls.*` | four HTTPS URLs on UATP's domain. No browser is involved, so the three redirect URLs only need to be valid; `backendUrl` must answer HTTP 200 at once (JOSE body in production) | UATP |
-| `purchaseItemize[]` | one item per ticket: `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>`, `purchaseItemPrice` (THB); items add up to the total (≤ 20 items) | UATP |
+| `purchaseItemize[]` | **Leave out for now** (connect first): send it once 2C2P has set the routing up for itemized payments (else `PC-B050035`). Then one item per ticket: `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>`, `purchaseItemPrice` (THB); items add up to the total (≤ 20 items) | UATP |
 | `airlineData.bookingReference.pnrCode` | exactly 6 letters/digits. **Dummy:** `TBD001` | dummy |
 | `airlineData.bookingReference.bookingDateTime` | ticket issue date, **UTC with `Z`**: `2026-12-01T00:00:00Z` | UATP |
 | `airlineData.agency.name` / `code` | ≤ 50 / ≤ 20, optional | UATP |
@@ -161,6 +161,7 @@ Only after the payment is **settled**. Partial refunds allowed, up to the settle
 | capture not needed | true only with **auto settlement** on the office | otherwise payments stay at `A` / `PA` |
 
 ## To agree later (after the first successful connection)
+- Ticket items: 2C2P sets up the office's payment routing for itemized payments, then UATP adds `purchaseItemize` back (needed for partial refunds by ticket).
 - Replace dummies: real `pnrCode` (2C2P to confirm the final value), card expiry, flight numbers, passenger email, billing address, refund `maker.username`.
 - Which extra fields matter most for 2C2P / the acquirer (e.g. passenger details, tickets, `userDefined` fields).
 - Production: JOSE keys and key ID exchanged, production IP allowlisted, production domain and API key.
