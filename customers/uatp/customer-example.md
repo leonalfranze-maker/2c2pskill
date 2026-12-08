@@ -11,6 +11,7 @@ As of 2026-12-04. Based on UATP's integration spec and the sample data they gave
 | APIs in scope | `/Payment/nonUi`, `/void`, `/Refund/refund`, `/Inquiry/transactionStatus` |
 | Not in scope | `/prePaymentUi` (no payment page), `/settlement` (no capture call: see office setup) |
 | Cards | Visa (`CC-VI`) and Mastercard (`CC-CA`) only |
+| Name clash | "UATP" here is the **merchant**, not the UATP airline card scheme. Their payments are Visa/Mastercard, so rules the references give for "UATP cards" (e.g. no partial settlement) **don't apply** to them. |
 | Currency | THB only (2 decimals) |
 | Office ID, API key, keys | in `customer/credentials.env` (never in this file or in chat) |
 | How to talk to them | Developer level, business reason first (SKILL.md rule 12). Reply in their language. |

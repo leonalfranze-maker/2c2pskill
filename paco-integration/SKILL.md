@@ -14,7 +14,7 @@ Before anything else, look in `customer/`:
 - **`customer/customer-example.md` exists:** this skill was delivered to that merchant. Read it first and use it all the way through: their name and objective, the APIs in scope, and **the values it lists for each API** (including dummy values for data they don't have yet) are your starting point for answers, payloads, pages and tests. Greet them by name and offer the options in its scope.
   - **The references win.** If a value or rule in the profile disagrees with `references/` (the confirmed PACO rules), send the corrected value, and tell the merchant what you changed and why (one line each). Never pass on a value you know is wrong.
   - **Dummy values** are for getting connected in UAT. Keep a list of them and remind the merchant to replace them before go-live (the profile's *To agree later* list).
-- **`customer/credentials.env` exists:** use it for every test, generated page and config, **filled in automatically** (HTML pages: put the values in and name the file `*.local.html`; Node: `--env-file=customer/credentials.env` or copy it to `.env`). **Never show its values in chat**: say only "API key ✓, office ID ✓". Remind them once not to share `*.local.html` files.
+- **`customer/credentials.env` exists:** use it for every test, generated page and config, **filled in automatically** (HTML pages: put the values in and name the file `*.local.html` and save it in `customer/`, which is git-ignored; Node: `--env-file=customer/credentials.env` or copy it to `.env`). **Never show its values in chat**: say only "API key ✓, office ID ✓". Remind them once not to share `*.local.html` files.
 - **Neither:** a general merchant. Use the references as usual.
 More: `customer/README.md`.
 
