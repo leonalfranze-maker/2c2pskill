@@ -14,6 +14,7 @@ As of 2026-12-08 (first UAT tests done). Based on UATP's integration spec and th
 | Name clash | "UATP" here is the **merchant**, not the UATP airline card scheme. Their payments are Visa/Mastercard, so rules the references give for "UATP cards" (e.g. no partial settlement) **don't apply** to them. |
 | Currency | THB only (2 decimals) |
 | Office ID, API key, keys | in `customer/credentials.env` (never in this file or in chat) |
+| Ready-made files in `customer/` | `uatp-tester.html` (UAT test page: *📂 Open credentials.env* from this same folder), `uatp-integration-spec.html` (spec for UATP's developers and QA). Point them there instead of building new ones; if they need changes, edit these. |
 | Card data and PCI DSS | `/nonUi` sends full card numbers from UATP's server, so UATP is in **full PCI DSS scope**: agree it with 2C2P before go-live; never log or store card number or CVV (SKILL.md rule 8). |
 | Message format | **UAT: plain JSON** (agreed with 2C2P for now). **Production: JOSE**, required. If UATP asks how to do JOSE: say production needs it, and **2C2P will send the JOSE setup when it's time**. Don't walk them through key generation or the Portal upload yet. |
 | How to talk to them | Developer level, business reason first (SKILL.md rule 12). Reply in their language. |
@@ -29,7 +30,7 @@ As of 2026-12-08 (first UAT tests done). Based on UATP's integration spec and th
 UATP's flow only works if the office is set up for it. Put any unconfirmed item on the PO list.
 | Needed for | Setting on the office | If missing |
 |---|---|---|
-| Payments **without CVV** | **CVV bypass** enabled (no CVV is accepted only with VEDC/RPP, merchant-initiated, or CVV bypass) | every payment fails with `PC-B050008` |
+| Payments **without a real CVV** | **CVV bypass** enabled: the office doesn't check the CVV, but `cvvCode` must still be sent (UATP sends the dummy `123`) | `PC-B050008`; an empty / missing `cvvCode` fails |
 | No 3DS | 3DS settings in the PACO Portal (payment routing, PSP profile) allow `N` | `PC-B050035` / `PC-B050036` |
 | **No capture call** | **Auto settlement** | payments stay at `A` / `PA` (approved, never captured) |
 | Ticket items | purchase item type `ticket` set up on the office | `PC-B050041` |
@@ -57,16 +58,16 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | `request3dsFlag` | `N` | fixed |
 | `creditCardDetails.cardNumber` | full card number, digits only | UATP |
 | `creditCardDetails.cardExpiryMMYY` | real expiry `MMYY`. **Dummy if unknown:** request month + 4 years (Dec 2026 → `1230`) | UATP / dummy |
-| `creditCardDetails.cvvCode` | `-` (no CVV; needs CVV bypass on the office) | fixed |
+| `creditCardDetails.cvvCode` | **`123` (dummy, always)**. UATP has no CVV; the office doesn't check it (CVV bypass), but the field must be there and not empty, or the payment fails. [2C2P confirmed for UATP] | fixed / dummy |
 | `transactionAmount` | THB, 2 decimals, 12-digit `amountText` | UATP |
 | `notificationUrls.*` | four HTTPS URLs on UATP's domain. No browser is involved, so the three redirect URLs only need to be valid; `backendUrl` must answer HTTP 200 at once (JOSE body in production) | UATP |
-| `purchaseItemize[]` | **Required on every payment**: the office's payment routing is set up for `ticket` items, so a payment without an item gets `PC-B050035`. **Exactly one `ticket` item** for the whole payment (each item type may appear only once, else `PC-B050087`): `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>` (several tickets: list the numbers, ≤ the description limit), `purchaseItemPrice` = the total (THB) | UATP |
+| `purchaseItemize[]` | **Required on every payment**: the office's payment routing is set up for `ticket` items, so a payment without an item gets `PC-B050035`. **Exactly one `ticket` item** for the whole payment (each item type may appear only once, else `PC-B050087`): `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>` (several tickets: list all the numbers in this one description, ≤ the description limit: agreed with 2C2P), `purchaseItemPrice` = the total (THB) | UATP |
 | `airlineData.bookingReference.pnrCode` | exactly 6 letters/digits. **Dummy:** `TBD001` | dummy |
 | `airlineData.bookingReference.bookingDateTime` | ticket issue date, **UTC with `Z`**: `2026-12-01T00:00:00Z` | UATP |
 | `airlineData.agency.name` / `code` | ≤ 50 / ≤ 20, optional | UATP |
 | `airlineData.flightSegments[]` | per leg: `sequenceNo` (1, 2…), `marketingAirlineCode` (2 letters), `marketingFlightNo` (**1–4 digits; dummy `0000` if unknown**), `departure` / `arrival` each with `airportCode` (3 IATA letters), **`countryCode` (3-digit ISO numeric: TLV `376`, JFK `840`)**, `dateTime` (**local airport time, no `Z`**). Optional: `flightType`, `isStopOver`, `fareClass` (1 letter), `fareBasisCode` | UATP |
 | `airlineData.tickets[]` | optional: `ticketNo`, `ticketIssueDate` (**UTC with `Z`**). UATP's spec also had `passengerSequenceNo`: it isn't in PACO's confirmed field list, so leave it out (an unknown name is ignored silently) until 2C2P confirms it | UATP |
-| `airlineData.passengers[]` | `sequenceNo`, `firstName` and `lastName` (both `LASTNAME/ FIRSTNAME`, cut to 64), `email` (**dummy if unknown:** `passenger1@example.invalid`) | UATP / dummy |
+| `airlineData.passengers[]` | `sequenceNo`, `firstName` and `lastName`: **the same full ticket name `LASTNAME/ FIRSTNAME` in both** (UATP can't split it and 2C2P won't either: agreed), cut to 64, `email` (**dummy if unknown:** `passenger1@example.invalid`) | UATP / dummy |
 | `billingAddress` | **required with `airlineData`.** **Dummy:** `billAddrLine1` `N/A`, `billAddrCity` `Bangkok`, `billAddrPostCode` `10110`, `billAddrCountry` `764` | dummy |
 
 **Don't send:** any 3DS field, `userDefined1`–`10` (not agreed yet), `passengers[].title`, `deviceDetails` (no browser), and any field not listed here.
@@ -81,7 +82,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
   "paymentCategory": "ECOM",
   "paymentType": "CC-VI",
   "request3dsFlag": "N",
-  "creditCardDetails": { "cardNumber": "4111111111111111", "cardExpiryMMYY": "1230", "cvvCode": "-" },
+  "creditCardDetails": { "cardNumber": "4111111111111111", "cardExpiryMMYY": "1230", "cvvCode": "123" },
   "transactionAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
   "notificationUrls": {
     "confirmationUrl": "https://uatp.example/2c2p/confirm",
@@ -156,7 +157,7 @@ Only after the payment is **settled**. Partial refunds allowed, up to the settle
 ## Corrections made to UATP's spec (tell UATP when it comes up)
 | UATP's spec said | Corrected to | Why |
 |---|---|---|
-| don't send `cvvCode`, `paymentCategory` `ECOM` | `cvvCode` `-`, and the office needs **CVV bypass** | no-CVV is only accepted with CVV bypass (or VEDC/RPP/merchant-initiated) |
+| don't send `cvvCode`, `paymentCategory` `ECOM` | `cvvCode` **`123`** (dummy) on every payment; the office has **CVV bypass** | the field is required; the office doesn't check its value |
 | `airlineData` without `countryCode` | `departure` / `arrival.countryCode` (ISO numeric) | required in each segment |
 | no `billingAddress` | `billingAddress` (dummy for now) | required whenever `airlineData` is sent |
 | `marketingFlightNo` `TBD` | real number, or dummy `0000` | must be 1–4 digits |

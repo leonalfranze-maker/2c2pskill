@@ -125,11 +125,11 @@
         <div><label for="cardExp">cardExpiryMMYY <span class="pill dummy">dummy</span></label><input id="cardExp" value="1230" maxlength="4" inputmode="numeric"></div>
       </div>
       <div class="g3" style="margin-top:12px">
-        <div><label for="cvv">cvvCode <span class="pill">- = no CVV</span></label><input id="cvv" value="-" maxlength="4" autocomplete="off"></div>
+        <div><label for="cvv">cvvCode <span class="pill dummy">dummy</span></label><input id="cvv" value="123" maxlength="4" autocomplete="off" inputmode="numeric"></div>
         <div><label for="tds">request3dsFlag</label><input id="tds" value="N" readonly></div>
         <div><label for="cat">paymentCategory</label><input id="cat" value="ECOM" readonly></div>
       </div>
-      <p class="field-hint">No CVV (<code>-</code>) works only if 2C2P enabled <b>CVV bypass</b> on your office; otherwise every payment fails with <code>PC-B050008</code>. No <code>deviceDetails</code>, no 3DS fields, no <code>cardHolderName</code> (not in your profile).</p>
+      <p class="field-hint"><code>cvvCode</code> is always sent: UATP has no CVV, so send the dummy <code>123</code>. Your office has <b>CVV bypass</b> and doesn't check the value, but an empty CVV fails. No <code>deviceDetails</code>, no 3DS fields, no <code>cardHolderName</code> (not in your profile).</p>
 
       <p class="section-title">Booking data: <code>airlineData</code> + <code>billingAddress</code></p>
       <p class="field-hint" style="margin-top:0">From your profile. Edit freely. Dummy values: <code>pnrCode</code> TBD001, passenger <code>email</code>, the whole <code>billingAddress</code>, and <code>marketingFlightNo</code> 0000 when you don't know the flight. Checked before sending (flight number digits, country codes, UTC/local times).</p>
@@ -665,6 +665,8 @@ PACO_UAT_PLAIN_JSON=true
     const total = thb($('amount').value);
     const exp = $('cardExp').value.trim();
     if (!/^\d{4}$/.test(exp)) throw new Error('cardExpiryMMYY must be 4 digits MMYY');
+    const cvv = $('cvv').value.trim();
+    if (!/^\d{3,4}$/.test(cvv)) throw new Error('cvvCode is required: 3–4 digits. UATP sends the dummy 123 (your office doesn\'t check it).');
     const card = $('cardNo').value.replace(/[\s-]+/g, '');
     if (!/^\d{13,19}$/.test(card)) throw new Error('Card number must be 13–19 digits');
     return {
@@ -675,7 +677,7 @@ PACO_UAT_PLAIN_JSON=true
       paymentCategory: 'ECOM',
       paymentType: $('ptype').value,
       request3dsFlag: 'N',
-      creditCardDetails: { cardNumber: card, cardExpiryMMYY: exp, cvvCode: ($('cvv').value.trim() || '-') },
+      creditCardDetails: { cardNumber: card, cardExpiryMMYY: exp, cvvCode: cvv },
       transactionAmount: total,
       notificationUrls: {
         confirmationUrl: $('uConf').value.trim(), failedUrl: $('uFail').value.trim(),

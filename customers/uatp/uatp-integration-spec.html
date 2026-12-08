@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UATP PACO Spec</title>
+<style>
+:root{
+  --bg:#ffffff; --bg-soft:#f5f7fa; --bg-code:#f3f4f6; --fg:#1b1f24; --fg-soft:#57606a;
+  --line:#d8dee4; --accent:#0b5cad; --accent-soft:#e6f0fb;
+  --ok:#1a7f37; --ok-soft:#e6f4ea; --warn:#9a6700; --warn-soft:#fff6db;
+  --bad:#c0362c; --bad-soft:#fdecea; --info-soft:#eef2ff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --bg-soft:#171a21; --bg-code:#1c2029; --fg:#e6e8eb; --fg-soft:#a0a8b3;
+    --line:#2c323c; --accent:#6aa9ff; --accent-soft:#16243a;
+    --ok:#56c271; --ok-soft:#13261a; --warn:#e3b341; --warn-soft:#2a2210;
+    --bad:#ff7b72; --bad-soft:#2d1514; --info-soft:#191d33;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --bg-soft:#171a21; --bg-code:#1c2029; --fg:#e6e8eb; --fg-soft:#a0a8b3;
+  --line:#2c323c; --accent:#6aa9ff; --accent-soft:#16243a;
+  --ok:#56c271; --ok-soft:#13261a; --warn:#e3b341; --warn-soft:#2a2210;
+  --bad:#ff7b72; --bad-soft:#2d1514; --info-soft:#191d33;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+code{background:var(--bg-code);padding:1px 5px;border-radius:4px;word-break:break-word}
+pre{background:var(--bg-code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;line-height:1.45;position:relative}
+pre code{background:none;padding:0;word-break:normal}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1320px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:20px 16px;border-right:1px solid var(--line);background:var(--bg-soft);font-size:14px}
+nav.toc .brand{font-weight:700;margin-bottom:12px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:2px 0}
+nav.toc a{display:block;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--accent-soft)}
+nav.toc .sub a{padding-left:20px;color:var(--fg-soft);font-size:13px}
+main{padding:28px 40px 80px;min-width:0}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:22px;margin:48px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 8px}
+h4{font-size:15px;margin:20px 0 6px}
+.meta{color:var(--fg-soft);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+th{background:var(--bg-soft);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg-soft) 50%,transparent)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:8px;margin:14px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.callout.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.callout p{margin:6px 0}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;border:1px solid currentColor;white-space:nowrap;vertical-align:1px}
+.t-req{color:var(--bad)} .t-opt{color:var(--fg-soft)} .t-dummy{color:var(--warn)} .t-fixed{color:var(--accent)} .t-cred{color:var(--ok)} .t-unc{color:var(--warn)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.flow .box{border:1px solid var(--line);background:var(--bg-soft);border-radius:8px;padding:8px 10px;font-size:13px;text-align:center;min-width:110px}
+.flow .box b{display:block}
+.flow .arr{color:var(--fg-soft)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg-soft)}
+.card h4{margin-top:0}
+.copy{position:absolute;top:6px;right:6px;font-size:11px;padding:2px 8px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;opacity:.75}
+.copy:hover{opacity:1}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.toolbar button{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg-soft);color:var(--fg);cursor:pointer}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:10px 0;background:var(--bg)}
+details summary{cursor:pointer;font-weight:600}
+.small{font-size:13px;color:var(--fg-soft)}
+.nowrap{white-space:nowrap}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  main{padding:20px 16px 60px}
+}
+@media print{
+  nav.toc,.toolbar,.copy{display:none}
+  .layout{display:block}
+  main{padding:0}
+  pre{white-space:pre-wrap;word-break:break-word}
+  details{border:0;padding:0}
+  details > *{display:block}
+  h2{page-break-after:avoid}
+  table{display:table;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">UATP One × 2C2P PACO</div>
+  <ol>
+    <li><a href="#summary">0. Summary &amp; changes</a></li>
+    <li><a href="#overview">1. Flow overview</a></li>
+    <li><a href="#prereq">2. Before you start</a></li>
+    <li><a href="#common">3. Common rules</a></li>
+    <li><a href="#payment">4. Payment /nonUi</a></li>
+    <li class="sub"><a href="#pay-fields">Fields we send</a></li>
+    <li class="sub"><a href="#pay-example">Example request</a></li>
+    <li class="sub"><a href="#pay-responses">Responses &amp; reading</a></li>
+    <li class="sub"><a href="#pay-errors">Errors</a></li>
+    <li><a href="#void">5. Void</a></li>
+    <li><a href="#refund">6. Refund</a></li>
+    <li><a href="#inquiry">7. Inquiry transactionStatus</a></li>
+    <li><a href="#notification">8. Backend notification</a></li>
+    <li><a href="#logic">9. Decision logic &amp; retries</a></li>
+    <li><a href="#errors">10. Error code reference</a></li>
+    <li><a href="#tests">11. Test cases (QA)</a></li>
+    <li><a href="#curl">12. Running the calls (curl)</a></li>
+    <li><a href="#golive">13. Production differences</a></li>
+    <li><a href="#open">14. Dummy values &amp; open questions</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>UATP One × 2C2P PACO: Integration Specification</h1>
+<div class="meta">Version 1.0 · 2026-12-08 · Environment: <b>UAT</b> (plain JSON) · API v2.0 · Audience: UATP developers and QA</div>
+
+<div class="toolbar">
+  <button type="button" onclick="toggleDetails(true)">Expand all examples</button>
+  <button type="button" onclick="toggleDetails(false)">Collapse all</button>
+  <button type="button" onclick="window.print()">Print / save as PDF</button>
+  <button type="button" onclick="toggleTheme()">Light / dark</button>
+</div>
+
+<div class="callout warn">
+  <p><b>No credentials in this document.</b> The API key and office ID live only in <code>credentials.env</code> on UATP's server. Wherever you see <code>&lt;PACO_OFFICE_ID&gt;</code> or <code>&lt;PACO_API_KEY&gt;</code>, your code reads the value from that file (or your secret store). Never paste them into tickets, chats, logs or test reports.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="summary">0. Summary and what changed from UATP's spec</h2>
+
+<p><b>What UATP does:</b> sends airline card payments (Visa / Mastercard, THB) to 2C2P <b>server to server</b>: no customer browser, no 3DS, no CVV. Afterwards UATP can <b>void</b> (before settlement), <b>refund</b> (after settlement) and <b>check status</b>.</p>
+
+<table>
+<thead><tr><th>#</th><th>API</th><th>Method &amp; path (after base URL)</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Payment</td><td><code>POST /Payment/nonUi</code></td><td>Authorize a card payment with card data UATP already holds</td></tr>
+<tr><td>2</td><td>Void</td><td><code>POST /void</code></td><td>Cancel the <b>whole</b> payment while it is approved and <b>not yet settled</b></td></tr>
+<tr><td>3</td><td>Refund</td><td><code>POST /Refund/refund</code></td><td>Give money back (full or partial) <b>after</b> settlement</td></tr>
+<tr><td>4</td><td>Inquiry</td><td><code>GET /Inquiry/transactionStatus?orderNo=…</code></td><td>The <b>source of truth</b> for a payment's status</td></tr>
+</tbody>
+</table>
+
+<div class="callout bad">
+  <p><b>Golden rule:</b> the first answer from PACO is a first report, not the final word. Before you treat a payment as final (issue, report as paid, reconcile), your server calls <b>Inquiry</b> and acts on <code>paymentStatus</code> (<code>A</code> or <code>S</code> = paid). The same applies after a timeout, a void and a refund.</p>
+</div>
+
+<h3>Corrections to the values UATP gave 2C2P</h3>
+<p class="small">These follow 2C2P's confirmed PACO rules. Where your spec or our earlier profile differed, the corrected value is used everywhere in this document.</p>
+<table>
+<thead><tr><th>UATP spec / earlier draft said</th><th>This spec uses</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><b>One <code>ticket</code> purchase item per ticket</b></td><td><b>One single <code>ticket</code> item per payment</b>, priced at the full amount. List all ticket numbers in its description. Same for <code>refundItems</code>.</td><td>Each item type may appear only once per payment; a second <code>ticket</code> item is rejected with <code>PC-B050087</code>.</td></tr>
+<tr><td>nonUi HTTP 200: "treat as approved; confirm with Inquiry only if something looked odd"</td><td>HTTP 200 = approved (<code>A</code>/<code>PA</code>). <b>Always</b> confirm with Inquiry before you treat it as final.</td><td>PACO's rule: a <code>/nonUi</code> response is a first report; Inquiry is the source of truth.</td></tr>
+<tr><td>Don't send <code>cvvCode</code></td><td><code>cvvCode: "123"</code> (dummy) on every payment; <b>CVV bypass</b> on the office</td><td>The field is required (empty or missing fails). The office doesn't check its value. Agreed with 2C2P.</td></tr>
+<tr><td><code>airlineData</code> without <code>countryCode</code></td><td><code>departure</code>/<code>arrival</code>.<code>countryCode</code>, ISO numeric (<code>376</code>, <code>840</code>)</td><td>Required in each flight segment.</td></tr>
+<tr><td>No <code>billingAddress</code></td><td><code>billingAddress</code> (dummy for now)</td><td>Required whenever <code>airlineData</code> is sent.</td></tr>
+<tr><td><code>marketingFlightNo</code> <code>TBD</code></td><td>Real number, or dummy <code>0000</code></td><td>Must be 1–4 digits.</td></tr>
+<tr><td><code>bookingDateTime</code> / <code>ticketIssueDate</code> without <code>Z</code></td><td>UTC with <code>Z</code></td><td>Every date-time is UTC <code>Z</code> except flight departure/arrival (local airport time, no <code>Z</code>).</td></tr>
+<tr><td>HTTP 202 "should not happen"</td><td>HTTP 202 also = <b>declined</b></td><td>PACO returns card declines as 202 with the error code inside.</td></tr>
+<tr><td>Void success <code>PC-B052353</code></td><td><code>PC-B050000</code>, status <code>V</code> / step <code>VD</code></td><td>Confirmed void response.</td></tr>
+<tr><td>Duplicate payment <code>PC-B050023</code></td><td><code>PC-B050033</code></td><td>Confirmed code.</td></tr>
+<tr><td>Refund: 200 = processed, 202 = pending (<code>PC-B054042</code>)</td><td>Decide by <code>data.paymentStatusInfo.paymentStep</code></td><td>The HTTP status isn't reliable for refunds.</td></tr>
+<tr><td>Refund always with <code>refundItems</code></td><td>Leave out for a full refund</td><td>Items are needed only for a partial refund of an itemized payment.</td></tr>
+<tr><td>Inquiry: <code>lastUpdatedDateTime</code>, <code>Accept: application/jose</code></td><td><code>lastUpdatedDttm</code>, <code>Accept: application/json</code></td><td>Confirmed inquiry response; inquiry is plain JSON even in production.</td></tr>
+<tr><td>"Capture not needed"</td><td>True only with <b>auto settlement</b> on the office</td><td>Otherwise payments stay at <code>A</code>/<code>PA</code> and are never captured.</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. Flow overview</h2>
+
+<h3>1.1 Life of a UATP payment</h3>
+<div class="flow">
+  <div class="box"><b>/nonUi</b>UATP server sends card + ticket data</div><span class="arr">→</span>
+  <div class="box"><b>A / PA</b>approved, not captured</div><span class="arr">→ auto settlement at cut-off →</span>
+  <div class="box"><b>S / ST</b>settled (captured)</div><span class="arr">→ /Refund/refund →</span>
+  <div class="box"><b>R / RF·RS</b>refunded (full or part)</div>
+</div>
+<div class="flow">
+  <div class="box"><b>A / PA or PS</b>before cut-off</div><span class="arr">→ /void →</span>
+  <div class="box"><b>V / VD</b>voided (final, full amount)</div>
+  <span class="arr" style="margin-left:24px">Declined:</span>
+  <div class="box"><b>F / PR</b>not paid (final)</div>
+</div>
+
+<h3>1.2 Who talks to whom</h3>
+<table>
+<thead><tr><th>Step</th><th>From → to</th><th>What</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>UATP server → PACO</td><td><code>POST /Payment/nonUi</code>. Answer comes back in the same HTTP call (200 approved / 202 declined / 4xx rejected).</td></tr>
+<tr><td>2</td><td>PACO → UATP <code>backendUrl</code></td><td>Backend notification with the result (once, no retry). UATP answers 2xx immediately (§8).</td></tr>
+<tr><td>3</td><td>UATP server → PACO</td><td><code>GET /Inquiry/transactionStatus</code> to confirm. Act only on its <code>paymentStatus</code>.</td></tr>
+<tr><td>4</td><td>PACO (automatic)</td><td>Auto settlement at the cut-off: <code>A</code>/<code>PA</code> → <code>S</code>/<code>ST</code>.</td></tr>
+<tr><td>5</td><td>UATP server → PACO</td><td>Cancel: step <code>PA</code>/<code>PS</code> → <code>/void</code>; step <code>ST</code> → <code>/Refund/refund</code>. Then Inquiry again.</td></tr>
+</tbody>
+</table>
+<p class="small">There is no customer browser in UATP's flow, so the three redirect URLs (<code>confirmationUrl</code>, <code>failedUrl</code>, <code>cancellationUrl</code>) are never used to show a page; they still must be present and valid.</p>
+
+<div class="callout"><p><b>Name clash:</b> "UATP" in this document is the <b>merchant</b> (UATP One), not the UATP airline card scheme. Your payments are Visa / Mastercard, so PACO rules about "UATP cards" don't apply to you.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="prereq">2. Before you start</h2>
+
+<h3>2.1 Office setup 2C2P must have done</h3>
+<p>UATP's flow only works when the office is set up for it. Each missing setting gives a specific error, so QA can recognise it immediately.</p>
+<table>
+<thead><tr><th>Needed for</th><th>Setting on UATP's office</th><th>If missing you get</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Payments without CVV</td><td><b>CVV bypass</b> enabled</td><td><code>PC-B050008</code> on every payment</td><td>Working in UAT (first tests passed)</td></tr>
+<tr><td>No 3DS</td><td>3DS settings in the PACO Portal (payment routing, PSP profile) allow <code>N</code></td><td><code>PC-B050035</code> / <code>PC-B050036</code></td><td>Working in UAT</td></tr>
+<tr><td>Ticket items</td><td>Item type <code>ticket</code> set up; routing accepts itemized payments</td><td><code>PC-B050041</code> (type) / <code>PC-B050035</code> (routing)</td><td>Working in UAT (2026-12-08)</td></tr>
+<tr><td>No capture call</td><td><b>Auto settlement</b> + the cut-off time (= end of the void window)</td><td>payments stay at <code>A</code>/<code>PA</code></td><td><span class="tag t-unc">TO CONFIRM</span></td></tr>
+<tr><td>Refunds by API</td><td><b>Enabled</b> (off by default)</td><td><code>PC-B050096</code> on every refund</td><td><span class="tag t-unc">TO CONFIRM</span></td></tr>
+<tr><td>Refund maker</td><td>Agreed <code>localMakerChecker.maker.username</code> (UATP's system name)</td><td><code>PC-B050039</code> if missing</td><td>Dummy <code>uatp-one-system</code> until confirmed</td></tr>
+<tr><td>Cards</td><td>Visa and Mastercard enabled</td><td><code>PC-B051402</code></td><td>Visa working in UAT</td></tr>
+<tr><td>JOSE (production)</td><td>UATP's public keys in the PACO Portal</td><td><code>PC-T051908</code></td><td>Later: 2C2P sends the steps</td></tr>
+</tbody>
+</table>
+
+<h3>2.2 Environment and access</h3>
+<table>
+<thead><tr><th>Item</th><th>UAT (now)</th><th>Production (later)</th></tr></thead>
+<tbody>
+<tr><td>Base URL</td><td><code>https://core.demo-paco.2c2p.com/api/2.0</code></td><td><code>https://core.paco.2c2p.com/api/2.0</code> (2C2P confirms at onboarding)</td></tr>
+<tr><td>Message format (calls with a body)</td><td>Plain JSON (agreed with 2C2P)</td><td><b>JOSE required</b> (plain JSON → HTTP 415)</td></tr>
+<tr><td>Inquiry (GET)</td><td>Plain JSON</td><td>Plain JSON</td></tr>
+<tr><td>Calling machine</td><td colspan="2">Only UATP's server whose public IP 2C2P allowlisted. Any other machine gets a TLS connection reset with <b>no HTTP status</b>: that's the allowlist, not your code.</td></tr>
+<tr><td>Credentials</td><td colspan="2"><code>credentials.env</code>: <code>PACO_API_KEY</code>, <code>PACO_OFFICE_ID</code> (filled), <code>PACO_UAT_PLAIN_JSON=true</code>. JOSE keys stay empty until production setup.</td></tr>
+</tbody>
+</table>
+
+<h3>2.3 Card data and PCI DSS</h3>
+<div class="callout warn">
+  <p><code>/nonUi</code> with full card numbers means UATP's servers receive and transmit card data, which puts those systems in <b>PCI DSS scope</b>. Agree this with 2C2P before production (what 2C2P needs from UATP is not confirmed yet: it's on the open-questions list in §14).</p>
+  <p>In every environment: <b>never log or store the full card number</b> (logs, test reports, screenshots). Log the masked number PACO returns (<code>411111XXXXXX1111</code>). Don't log request bodies of <code>/nonUi</code> unmasked.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="common">3. Common rules (all four APIs)</h2>
+
+<h3>3.1 Headers</h3>
+<table>
+<thead><tr><th>API</th><th>Method</th><th>Headers in UAT</th><th>Headers in production</th></tr></thead>
+<tbody>
+<tr><td>Payment <code>/Payment/nonUi</code></td><td>POST</td><td rowspan="3"><code>apiKey: &lt;PACO_API_KEY&gt;</code><br><code>Content-Type: application/json</code><br><code>Accept: application/json</code></td><td rowspan="3"><code>apiKey: &lt;PACO_API_KEY&gt;</code><br><code>Content-Type: application/jose</code><br><code>Accept: application/jose</code><br>body = compact JWE string</td></tr>
+<tr><td>Void <code>/void</code></td><td>POST</td></tr>
+<tr><td>Refund <code>/Refund/refund</code></td><td>POST</td></tr>
+<tr><td>Inquiry <code>/Inquiry/transactionStatus</code></td><td>GET</td><td colspan="2"><code>apiKey: &lt;PACO_API_KEY&gt;</code>, <code>Accept: application/json</code>. No body. Same in UAT and production.</td></tr>
+</tbody>
+</table>
+<p class="small">The header name is exactly <code>apiKey</code>. No <code>token</code> header, no Basic auth, no other headers. A missing or wrong key → HTTP 401 <code>PC-B050088</code>.</p>
+
+<h3>3.2 Request envelope (every POST)</h3>
+<table>
+<thead><tr><th>Field</th><th>Rule</th><th>If wrong</th></tr></thead>
+<tbody>
+<tr><td><code>apiRequest</code></td><td>Send on every POST. Spell exactly <code>apiRequest</code>.</td><td><code>PC-B050015</code> if missing</td></tr>
+<tr><td><code>apiRequest.requestMessageID</code></td><td>A <b>new UUID for every request, retries included</b>. Capital <b>ID</b> (<code>requestMessageId</code> counts as missing).</td><td><code>PC-B050017</code></td></tr>
+<tr><td><code>apiRequest.requestDateTime</code></td><td>Current time in UTC: <code>yyyy-MM-ddTHH:mm:ss.fffZ</code>, e.g. <code>2026-12-08T09:00:00.000Z</code></td><td><code>PC-B050016</code></td></tr>
+<tr><td><code>apiRequest.language</code></td><td>Optional, <code>en-US</code></td><td>–</td></tr>
+</tbody>
+</table>
+<p class="small">Log your <code>requestMessageID</code> with the <code>orderNo</code>. Match responses to requests by your own <code>orderNo</code>, not by <code>responseToRequestMessageId</code> (on void, refund and inquiry that field is a 2C2P trace ID: log it for support).</p>
+
+<h3>3.3 Identifiers: <code>orderNo</code></h3>
+<ul>
+  <li>1–40 characters of <code>A–Z a–z 0–9 - _ +</code> only (no spaces, dots or other characters → <code>PC-B050004</code>). Pattern: <code>UATP-YYYYMMDD-nnnnnn</code>, e.g. <code>UATP-20261208-000123</code>.</li>
+  <li>Unique within UATP's company, <b>case-sensitive</b>. Use the exact same spelling for void, refund and inquiry.</li>
+  <li><b>Never reuse</b> the <code>orderNo</code> of a payment that was approved, settled or voided (<code>PC-B050033</code> duplicate payment). After a request rejected with HTTP 400, or a declined payment (status <code>F</code>), reusing it is allowed; while a payment is still in progress (<code>I</code>), it is not.</li>
+  <li>If you use <code>+</code>, URL-encode it as <code>%2B</code> in the inquiry query string. Simplest: don't use <code>+</code>.</li>
+</ul>
+
+<h3>3.4 Amounts (THB)</h3>
+<table>
+<thead><tr><th>Field</th><th>Rule</th><th>Example 3,500.00 THB</th></tr></thead>
+<tbody>
+<tr><td><code>amount</code></td><td>Number &gt; 0, at most 2 decimals</td><td><code>3500.00</code></td></tr>
+<tr><td><code>amountText</code></td><td>Exactly 12 digits, amount in satang, zero-padded</td><td><code>"000000350000"</code></td></tr>
+<tr><td><code>currencyCode</code></td><td>Alphabetic ISO 4217, uppercase. <b>Not</b> <code>764</code>.</td><td><code>"THB"</code></td></tr>
+<tr><td><code>decimalPlaces</code></td><td>2 for THB</td><td><code>2</code></td></tr>
+</tbody>
+</table>
+<p class="small">The four values must agree (<code>PC-B050005</code> amount, <code>PC-B050006</code> currency, <code>PC-B050093</code> decimals). In responses, calculate with <code>amountText</code> + <code>decimalPlaces</code> (<code>amount</code> is a float). Amounts always come from UATP's own server-side record.</p>
+
+<h3>3.5 Dates</h3>
+<ul>
+  <li>Every date-time UATP sends is <b>UTC with <code>Z</code></b>: <code>requestDateTime</code>, <code>bookingDateTime</code>, <code>ticketIssueDate</code>.</li>
+  <li><b>One exception:</b> flight <code>departure.dateTime</code> / <code>arrival.dateTime</code> = <b>local time at that airport, no <code>Z</code>, no offset</b> (<code>2026-12-20T16:55:00</code>). If you store flight times in UTC, convert them with each airport's time zone before sending.</li>
+  <li>Every date PACO returns is UTC, even without a <code>Z</code>: treat a date without offset as UTC.</li>
+</ul>
+
+<h3>3.6 Parsing responses</h3>
+<ul>
+  <li>Envelope: <code>{ "version": "2.0", "apiResponse": {…}, "data": … }</code>. On errors <code>data</code> is absent.</li>
+  <li><b>Decide from <code>apiResponse.responseCode</code></b>, never from the HTTP status alone. A declined card is HTTP 202, not 4xx.</li>
+  <li><code>pspResponse</code> and <code>acquirerResponseCode</code> are the bank's own answer: store for support, never build logic on them.</li>
+  <li>Empty values come as <code>null</code>; some fields are left out. Treat every field as optional.</li>
+  <li>Exact names differ per API: <code>controllerInternalID</code> (payment, void, refund, notification) vs <code>controllerInternalId</code> (inquiry); <code>lastUpdatedDateTime</code> vs <code>lastUpdatedDttm</code> (inquiry). Read <code>x.controllerInternalID ?? x.controllerInternalId</code>.</li>
+  <li><b>Field names are exact.</b> PACO ignores unknown names without an error: <code>purchaseItems</code> instead of <code>purchaseItemize</code> means no item was sent.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="payment">4. Payment: <code>POST /Payment/nonUi</code></h2>
+<p><code>POST https://core.demo-paco.2c2p.com/api/2.0/Payment/nonUi</code> · headers §3.1</p>
+
+<h3 id="pay-fields">4.1 Every field UATP sends</h3>
+<p class="small">Legend: <span class="tag t-req">REQUIRED</span> must be sent · <span class="tag t-opt">OPTIONAL</span> · <span class="tag t-fixed">FIXED</span> always this value · <span class="tag t-dummy">DUMMY</span> placeholder until the real value is agreed (replace before go-live, §14) · <span class="tag t-cred">CREDENTIALS</span> from <code>credentials.env</code> · <span class="tag t-unc">UNCONFIRMED</span></p>
+
+<h4>Core and card</h4>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>apiRequest.*</code></td><td><span class="tag t-req">REQUIRED</span></td><td>§3.2</td><td>new UUID, UTC now, <code>en-US</code></td></tr>
+<tr><td><code>officeId</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 20, copy exactly (<code>PC-B050410</code>)</td><td><span class="tag t-cred">CREDENTIALS</span> <code>PACO_OFFICE_ID</code></td></tr>
+<tr><td><code>orderNo</code></td><td><span class="tag t-req">REQUIRED</span></td><td>§3.3</td><td><code>UATP-20261208-000123</code></td></tr>
+<tr><td><code>productDescription</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 50, one line (longer is cut). Airlines: the PNR / booking reference you reconcile by.</td><td>pseudo PNR (approval code + date), e.g. <code>01338C20240626</code></td></tr>
+<tr><td><code>paymentCategory</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>default <code>ECOM</code>, uppercase</td><td><span class="tag t-fixed">FIXED</span> <code>ECOM</code></td></tr>
+<tr><td><code>paymentType</code></td><td><span class="tag t-req">REQUIRED</span></td><td><code>CC-VI</code> Visa, <code>CC-CA</code> Mastercard. Unknown → <code>PC-B051401</code>, not enabled → <code>PC-B051402</code></td><td>from the card brand</td></tr>
+<tr><td><code>request3dsFlag</code></td><td><span class="tag t-req">REQUIRED</span> for UATP</td><td>case-sensitive</td><td><span class="tag t-fixed">FIXED</span> <code>N</code></td></tr>
+<tr><td><code>creditCardDetails.cardNumber</code></td><td><span class="tag t-req">REQUIRED</span></td><td>13–19 digits, valid number (<code>PC-B050007</code>)</td><td>full card number, digits only</td></tr>
+<tr><td><code>creditCardDetails.cardExpiryMMYY</code></td><td><span class="tag t-req">REQUIRED</span></td><td>exactly 4 digits <code>MMYY</code>, not expired (<code>PC-B050009</code>)</td><td>real expiry; <span class="tag t-dummy">DUMMY</span> if unknown: request month + 4 years (Dec 2026 → <code>1230</code>)</td></tr>
+<tr><td><code>creditCardDetails.cvvCode</code></td><td><span class="tag t-req">REQUIRED</span></td><td>3–4 digits, never empty. UATP has no CVV: send the dummy <code>123</code>; the office has CVV bypass and doesn't check it</td><td><span class="tag t-fixed">FIXED</span> <code>123</code></td></tr>
+<tr><td><code>transactionAmount.{amount, amountText, currencyCode, decimalPlaces}</code></td><td><span class="tag t-req">REQUIRED</span></td><td>§3.4</td><td>e.g. <code>3500.00</code> / <code>000000350000</code> / <code>THB</code> / <code>2</code></td></tr>
+</tbody>
+</table>
+
+<h4>Notification URLs (all four must be present)</h4>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>notificationUrls.confirmationUrl</code></td><td rowspan="3"><span class="tag t-req">REQUIRED</span></td><td rowspan="3">absolute URL, ≤ 1,000 characters. No browser is involved for UATP, so these only need to be valid.</td><td><code>https://&lt;uatp-domain&gt;/2c2p/confirm</code></td></tr>
+<tr><td><code>notificationUrls.failedUrl</code></td><td><code>https://&lt;uatp-domain&gt;/2c2p/failed</code></td></tr>
+<tr><td><code>notificationUrls.cancellationUrl</code></td><td><code>https://&lt;uatp-domain&gt;/2c2p/cancel</code></td></tr>
+<tr><td><code>notificationUrls.backendUrl</code></td><td><span class="tag t-req">REQUIRED</span></td><td>HTTPS, reachable from the internet, answers 2xx at once (§8). <code>"-"</code> = office's configured URL.</td><td><code>https://&lt;uatp-domain&gt;/2c2p/notify</code></td></tr>
+</tbody>
+</table>
+<p class="small">Missing or invalid URLs → <code>PC-B050018</code>.</p>
+
+<h4>Purchase item (required for UATP's office routing)</h4>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>purchaseItemize[]</code></td><td><span class="tag t-req">REQUIRED</span> for UATP</td><td>UATP's routing is set up for <code>ticket</code> items: a payment <b>without</b> an item fails with <code>PC-B050035</code>. <b>Exactly one <code>ticket</code> item</b>: each type may appear only once (<code>PC-B050087</code>). Items must add up to <code>transactionAmount</code> (<code>PC-B054504</code>).</td><td>one item</td></tr>
+<tr><td><code>purchaseItemize[0].purchaseItemType</code></td><td><span class="tag t-req">REQUIRED</span></td><td>a type set up on the office (<code>PC-B050041</code>)</td><td><span class="tag t-fixed">FIXED</span> <code>ticket</code></td></tr>
+<tr><td><code>purchaseItemize[0].purchaseItemDescription</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>≤ 255 (longer is cut)</td><td><code>Ticket 1111111111111</code>, or for several tickets <code>Tickets 1111111111111, 2222222222222</code></td></tr>
+<tr><td><code>purchaseItemize[0].purchaseItemPrice.*</code></td><td><span class="tag t-req">REQUIRED</span></td><td>amount object, same currency and decimals as the transaction (<code>PC-B054505</code>)</td><td>= the full transaction amount</td></tr>
+</tbody>
+</table>
+
+<h4>Billing address (required because <code>airlineData</code> is sent)</h4>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>billingAddress.billAddrLine1</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 50</td><td><span class="tag t-dummy">DUMMY</span> <code>N/A</code></td></tr>
+<tr><td><code>billingAddress.billAddrCity</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 50</td><td><span class="tag t-dummy">DUMMY</span> <code>Bangkok</code></td></tr>
+<tr><td><code>billingAddress.billAddrPostCode</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 16</td><td><span class="tag t-dummy">DUMMY</span> <code>10110</code></td></tr>
+<tr><td><code>billingAddress.billAddrCountry</code></td><td><span class="tag t-req">REQUIRED</span></td><td>ISO 3166-1 <b>numeric</b>, 3 digits (not <code>TH</code>)</td><td><span class="tag t-dummy">DUMMY</span> <code>764</code></td></tr>
+</tbody>
+</table>
+<p class="small">Missing parts → <code>PC-B054514</code> / <code>PC-B054515</code>.</p>
+
+<h4>Airline data</h4>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>airlineData.bookingReference.pnrCode</code></td><td><span class="tag t-req">REQUIRED</span> in <code>airlineData</code></td><td>exactly 6 of <code>A–Z a–z 0–9</code></td><td><span class="tag t-dummy">DUMMY</span> <code>TBD001</code> (UAT only, see §14)</td></tr>
+<tr><td><code>airlineData.bookingReference.bookingDateTime</code></td><td><span class="tag t-req">REQUIRED</span></td><td>UTC with <code>Z</code></td><td>ticket issue date, <code>2026-12-01T00:00:00Z</code></td></tr>
+<tr><td><code>airlineData.agency.name</code> / <code>code</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>≤ 50 / ≤ 20</td><td><code>Agency Name</code> / <code>33333333</code></td></tr>
+<tr><td><code>airlineData.flightSegments[]</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≥ 1, one per flight leg</td><td></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.sequenceNo</code></td><td><span class="tag t-req">REQUIRED</span></td><td>1, 2, 3… unique</td><td><code>1</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.marketingAirlineCode</code></td><td><span class="tag t-req">REQUIRED</span></td><td>exactly 2 (IATA airline)</td><td><code>LY</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.marketingFlightNo</code></td><td><span class="tag t-req">REQUIRED</span></td><td>1–4 digits</td><td>real number; <span class="tag t-dummy">DUMMY</span> <code>0000</code> if unknown</td></tr>
+<tr><td>&nbsp;&nbsp;<code>.departure.airportCode</code> / <code>.arrival.airportCode</code></td><td><span class="tag t-req">REQUIRED</span></td><td>exactly 3 uppercase IATA letters</td><td><code>TLV</code> / <code>JFK</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.departure.countryCode</code> / <code>.arrival.countryCode</code></td><td><span class="tag t-req">REQUIRED</span></td><td>ISO 3166-1 numeric, 3 digits</td><td><code>376</code> (Israel) / <code>840</code> (USA)</td></tr>
+<tr><td>&nbsp;&nbsp;<code>.departure.dateTime</code> / <code>.arrival.dateTime</code></td><td><span class="tag t-req">REQUIRED</span></td><td><b>local airport time, no <code>Z</code></b></td><td><code>2026-12-20T16:55:00</code> / <code>2026-12-20T19:55:00</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.flightType</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>≤ 20, free text</td><td>if available</td></tr>
+<tr><td>&nbsp;&nbsp;<code>.isStopOver</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>JSON boolean</td><td><code>true</code> / <code>false</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.fareClass</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>1 letter</td><td><code>H</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.fareBasisCode</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>≤ 15 of <code>A–Z a–z 0–9 - / +</code></td><td><code>HJMIUS</code></td></tr>
+<tr><td><code>airlineData.tickets[]</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>one entry per ticket</td><td></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.ticketNo</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>≤ 64</td><td><code>1111111111111</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.ticketIssueDate</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>UTC with <code>Z</code></td><td><code>2026-12-01T00:00:00Z</code></td></tr>
+<tr><td><code>airlineData.passengers[]</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≥ 1</td><td></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.sequenceNo</code></td><td><span class="tag t-req">REQUIRED</span></td><td>1, 2, 3… unique</td><td><code>1</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.firstName</code> / <code>.lastName</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 64 each</td><td>both = the full ticket name <code>LASTNAME/ FIRSTNAME</code>, cut to 64 (agreed: neither side splits it)</td></tr>
+<tr><td>&nbsp;&nbsp;<code>.email</code></td><td><span class="tag t-req">REQUIRED</span></td><td>email, ≤ 100</td><td>real if known; <span class="tag t-dummy">DUMMY</span> <code>passenger1@example.invalid</code></td></tr>
+</tbody>
+</table>
+<p class="small">Missing required airline parts → <code>PC-B050083</code>; bad format → <code>PC-B050085</code> or <code>PC-B051800</code> (the message names the field).</p>
+
+<h4>Don't send</h4>
+<ul>
+  <li>Any 3DS field (<code>eciValue</code>, <code>cavvValue</code>, <code>dsTransID</code>, …) and <code>deviceDetails</code> (no browser).</li>
+  <li><code>userDefined1</code>–<code>10</code> (use not agreed with 2C2P yet), <code>passengers[].title</code>, <code>terminalId</code>, <code>tokenizeDetails</code>, <code>generalPayerDetails</code>.</li>
+  <li>Any field not listed in this section (unknown names are silently ignored, which hides mistakes).</li>
+</ul>
+
+<h3 id="pay-example">4.2 Example requests</h3>
+<details open>
+<summary>Example A: one passenger, one ticket, Visa, 3,500.00 THB</summary>
+<pre><code>{
+  "apiRequest": { "requestMessageID": "3f1c2a9e-6b7d-4c1e-9a52-0d8e4b6f7a21", "requestDateTime": "2026-12-08T09:00:00.000Z", "language": "en-US" },
+  "officeId": "&lt;PACO_OFFICE_ID&gt;",
+  "orderNo": "UATP-20261208-000123",
+  "productDescription": "01338C20240626",
+  "paymentCategory": "ECOM",
+  "paymentType": "CC-VI",
+  "request3dsFlag": "N",
+  "creditCardDetails": { "cardNumber": "4111111111111111", "cardExpiryMMYY": "1230", "cvvCode": "123" },
+  "transactionAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+  "notificationUrls": {
+    "confirmationUrl": "https://uatp.example/2c2p/confirm",
+    "failedUrl": "https://uatp.example/2c2p/failed",
+    "cancellationUrl": "https://uatp.example/2c2p/cancel",
+    "backendUrl": "https://uatp.example/2c2p/notify"
+  },
+  "purchaseItemize": [
+    { "purchaseItemType": "ticket", "purchaseItemDescription": "Ticket 1111111111111",
+      "purchaseItemPrice": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 } }
+  ],
+  "billingAddress": { "billAddrLine1": "N/A", "billAddrCity": "Bangkok", "billAddrPostCode": "10110", "billAddrCountry": "764" },
+  "airlineData": {
+    "bookingReference": { "pnrCode": "TBD001", "bookingDateTime": "2026-12-01T00:00:00Z" },
+    "agency": { "name": "Agency Name", "code": "33333333" },
+    "flightSegments": [
+      { "sequenceNo": 1, "marketingAirlineCode": "LY", "marketingFlightNo": "0011",
+        "departure": { "airportCode": "TLV", "countryCode": "376", "dateTime": "2026-12-20T16:55:00" },
+        "arrival":   { "airportCode": "JFK", "countryCode": "840", "dateTime": "2026-12-20T19:55:00" },
+        "isStopOver": true, "fareClass": "H", "fareBasisCode": "HJMIUS" }
+    ],
+    "tickets": [ { "ticketNo": "1111111111111", "ticketIssueDate": "2026-12-01T00:00:00Z" } ],
+    "passengers": [ { "sequenceNo": 1, "firstName": "LASTNAME/ NAME", "lastName": "LASTNAME/ NAME", "email": "passenger1@example.invalid" } ]
+  }
+}</code></pre>
+<p class="small">Dummy values: <code>cardExpiryMMYY</code>, <code>pnrCode</code>, <code>billingAddress</code>, passenger <code>email</code>. <code>4111111111111111</code> is a public UAT test card (never in production). <code>uatp.example</code> stands for UATP's real HTTPS domain.</p>
+</details>
+
+<details>
+<summary>Example B: two passengers, two tickets, two segments, Mastercard, 7,000.00 THB (one <code>ticket</code> item)</summary>
+<pre><code>{
+  "apiRequest": { "requestMessageID": "9b0e7d55-21c4-4f0a-8e3b-5a6c7d8e9f10", "requestDateTime": "2026-12-08T09:05:00.000Z", "language": "en-US" },
+  "officeId": "&lt;PACO_OFFICE_ID&gt;",
+  "orderNo": "UATP-20261208-000124",
+  "productDescription": "01339C20240626",
+  "paymentCategory": "ECOM",
+  "paymentType": "CC-CA",
+  "request3dsFlag": "N",
+  "creditCardDetails": { "cardNumber": "5555555555554444", "cardExpiryMMYY": "1230", "cvvCode": "123" },
+  "transactionAmount": { "amount": 7000.00, "amountText": "000000700000", "currencyCode": "THB", "decimalPlaces": 2 },
+  "notificationUrls": {
+    "confirmationUrl": "https://uatp.example/2c2p/confirm",
+    "failedUrl": "https://uatp.example/2c2p/failed",
+    "cancellationUrl": "https://uatp.example/2c2p/cancel",
+    "backendUrl": "https://uatp.example/2c2p/notify"
+  },
+  "purchaseItemize": [
+    { "purchaseItemType": "ticket", "purchaseItemDescription": "Tickets 1111111111111, 2222222222222",
+      "purchaseItemPrice": { "amount": 7000.00, "amountText": "000000700000", "currencyCode": "THB", "decimalPlaces": 2 } }
+  ],
+  "billingAddress": { "billAddrLine1": "N/A", "billAddrCity": "Bangkok", "billAddrPostCode": "10110", "billAddrCountry": "764" },
+  "airlineData": {
+    "bookingReference": { "pnrCode": "TBD001", "bookingDateTime": "2026-12-01T00:00:00Z" },
+    "flightSegments": [
+      { "sequenceNo": 1, "marketingAirlineCode": "LY", "marketingFlightNo": "0011",
+        "departure": { "airportCode": "TLV", "countryCode": "376", "dateTime": "2026-12-20T16:55:00" },
+        "arrival":   { "airportCode": "JFK", "countryCode": "840", "dateTime": "2026-12-20T19:55:00" } },
+      { "sequenceNo": 2, "marketingAirlineCode": "LY", "marketingFlightNo": "0012",
+        "departure": { "airportCode": "JFK", "countryCode": "840", "dateTime": "2026-12-28T23:00:00" },
+        "arrival":   { "airportCode": "TLV", "countryCode": "376", "dateTime": "2026-12-29T16:30:00" } }
+    ],
+    "tickets": [
+      { "ticketNo": "1111111111111", "ticketIssueDate": "2026-12-01T00:00:00Z" },
+      { "ticketNo": "2222222222222", "ticketIssueDate": "2026-12-01T00:00:00Z" }
+    ],
+    "passengers": [
+      { "sequenceNo": 1, "firstName": "LASTNAME/ NAME", "lastName": "LASTNAME/ NAME", "email": "passenger1@example.invalid" },
+      { "sequenceNo": 2, "firstName": "LASTNAME/ OTHER", "lastName": "LASTNAME/ OTHER", "email": "passenger2@example.invalid" }
+    ]
+  }
+}</code></pre>
+</details>
+
+<h3 id="pay-responses">4.3 Responses and how to read them</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>responseCode</code></th><th>Body</th><th>Means</th><th>UATP does</th></tr></thead>
+<tbody>
+<tr><td>200</td><td><code>PC-B050000</code></td><td><code>data.paymentResult</code>, status <code>A</code> / step <code>PA</code></td><td><b>Approved</b> (authorized, not captured yet). A 200 is never <code>F</code> or <code>P</code>.</td><td>Store the fields below, mark "approved – pending confirmation", <b>call Inquiry</b>, then treat as approved.</td></tr>
+<tr><td>202</td><td>any error code (e.g. <code>PC-B050031</code>, <code>PC-B050032</code>)</td><td><code>data.paymentIncompleteResult</code> with <code>failedReason</code>, usually <code>F</code> / <code>PR</code></td><td><b>Declined / failed</b>. Most field problems found during processing also come back here.</td><td>Not approved. Store <code>responseCode</code>, <code>failedReason</code>, <code>controllerInternalID</code>. Fix data if it's a field error; retry = a new call.</td></tr>
+<tr><td>202</td><td><code>PC-B050001</code> / <code>PC-B050002</code></td><td>pending</td><td>Should not happen with <code>request3dsFlag</code> <code>N</code></td><td>Not approved. Keep pending, inquire later, report the <code>orderNo</code> to 2C2P.</td></tr>
+<tr><td>400</td><td>error code</td><td><code>apiResponse</code> only</td><td>Request rejected (envelope, field, office)</td><td>Fix and resend with a new <code>requestMessageID</code>.</td></tr>
+<tr><td>401</td><td><code>PC-B050088</code></td><td><code>apiResponse</code> only</td><td>API key missing or wrong</td><td>Check <code>credentials.env</code> / header name <code>apiKey</code>.</td></tr>
+<tr><td>403</td><td>–</td><td>no body</td><td>Wrong API version in the URL</td><td>Use <code>/api/2.0/</code>.</td></tr>
+<tr><td>415</td><td>–</td><td>no body</td><td>Plain JSON where JOSE is required (production)</td><td>Use JOSE in production.</td></tr>
+<tr><td colspan="2">timeout / connection lost</td><td>–</td><td><b>Unknown</b>: the payment may or may not exist</td><td><b>Inquiry first</b>, never retry blind (§9.2).</td></tr>
+<tr><td colspan="2">TLS reset, no HTTP status</td><td>–</td><td>Calling IP not allowlisted</td><td>Run from the allowlisted server. Not a code problem.</td></tr>
+</tbody>
+</table>
+<div class="callout warn"><p><b><code>PC-B050035</code> (no payment routing)</b> means the office routing doesn't accept something in the request. For UATP the known cause is <b>no <code>ticket</code> item</b> (or a misspelled <code>purchaseItemize</code>). If the item is there: check the card, the amount and <code>request3dsFlag</code>, remove one part at a time, and tell 2C2P which part fails. Whether it arrives as HTTP 400 or 202 isn't documented: read it from <code>responseCode</code> either way.</p></div>
+
+<h4>What UATP stores from a payment response</h4>
+<table>
+<thead><tr><th>Field</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>orderNo</code>, <code>invoiceNo2C2P</code></td><td>References (yours and 2C2P's)</td></tr>
+<tr><td><code>controllerInternalID</code></td><td>PACO payment ID (32 lowercase hex, no dashes). Store unchanged.</td></tr>
+<tr><td><code>paymentStatusInfo.paymentStatus</code> / <code>paymentStep</code> / <code>lastUpdatedDateTime</code></td><td>Latest state</td></tr>
+<tr><td><code>apiResponse.responseCode</code> / <code>responseDescription</code></td><td>Result</td></tr>
+<tr><td><code>approvalCode</code>, <code>pspReferenceNo</code>, <code>pspInvoiceNo</code>, <code>apiResponse.acquirerResponseCode</code></td><td>Reconciliation and disputes</td></tr>
+<tr><td><code>creditCardAuthenticatedDetails.cardNumber</code> (masked), <code>cardType</code></td><td>Masked card only</td></tr>
+<tr><td><code>failedReason</code> (on 202)</td><td>Technical reason for support. Not a customer text.</td></tr>
+<tr><td>your <code>requestMessageID</code>, <code>apiResponse.responseMessageId</code></td><td>Support traces</td></tr>
+</tbody>
+</table>
+<p class="small">Ignore: <code>cardExpiryMMYY</code> (<code>XXXX</code>), <code>terminalTransStatus</code>, <code>payslipURL</code>, <code>autoRedirectDelayTimer</code>, the internals of <code>pspResponse</code>.</p>
+
+<details>
+<summary>Example response: approved (HTTP 200)</summary>
+<p class="small">Shape and key fields as documented by 2C2P. Values in <code>&lt;…&gt;</code> are illustrative. Treat every field as optional.</p>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": {
+    "responseMessageId": "&lt;uuid&gt;",
+    "responseToRequestMessageId": "3f1c2a9e-6b7d-4c1e-9a52-0d8e4b6f7a21",
+    "responseCode": "PC-B050000",
+    "responseDescription": "&lt;text&gt;",
+    "marketingDescription": "&lt;text&gt;",
+    "responseDateTime": "2026-12-08T09:00:01.2345678Z",
+    "responseTime": 812,
+    "acquirerResponseCode": "00",
+    "acquirerResponseDescription": "&lt;text&gt;"
+  },
+  "data": {
+    "paymentResult": {
+      "orderNo": "UATP-20261208-000123",
+      "controllerInternalID": "&lt;32 lowercase hex&gt;",
+      "invoiceNo2C2P": "&lt;2C2P invoice no&gt;",
+      "approvalCode": "&lt;approval code&gt;",
+      "pspReferenceNo": "&lt;acquirer ref&gt;",
+      "pspInvoiceNo": "&lt;acquirer invoice&gt;",
+      "transactionAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+      "paymentStatusInfo": { "paymentStatus": "A", "paymentStep": "PA", "lastUpdatedDateTime": "2026-12-08T09:00:01Z" },
+      "creditCardAuthenticatedDetails": { "cardNumber": "411111XXXXXX1111", "cardExpiryMMYY": "XXXX", "cardType": "&lt;…&gt;" },
+      "pspResponse": { "…": "store for support only" }
+    }
+  }
+}</code></pre>
+</details>
+
+<details>
+<summary>Example response: declined (HTTP 202)</summary>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": {
+    "responseCode": "PC-B050031",
+    "responseDescription": "&lt;text&gt;",
+    "marketingDescription": "&lt;text&gt;",
+    "responseMessageId": "&lt;uuid&gt;",
+    "responseDateTime": "&lt;UTC&gt;"
+  },
+  "data": {
+    "paymentIncompleteResult": {
+      "orderNo": "UATP-20261208-000125",
+      "controllerInternalID": "&lt;32 lowercase hex&gt;",
+      "failedReason": "&lt;technical text, e.g. Call to acquirer failed …&gt;",
+      "paymentStatusInfo": { "paymentStatus": "F", "paymentStep": "PR", "lastUpdatedDateTime": "&lt;UTC&gt;" }
+    }
+  }
+}</code></pre>
+</details>
+
+<details>
+<summary>Example response: rejected (HTTP 400)</summary>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": {
+    "responseCode": "PC-B051800",
+    "responseDescription": "&lt;names the field, e.g. airlineData.flightSegments[0].departure.countryCode&gt;",
+    "responseMessageId": "&lt;uuid&gt;",
+    "responseDateTime": "&lt;UTC&gt;"
+  }
+}</code></pre>
+</details>
+
+<h3 id="pay-errors">4.4 Payment errors UATP may hit</h3>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><code>PC-B050035</code></td><td>No payment routing matches</td><td>Send the one <code>ticket</code> item (spelled <code>purchaseItemize</code>). Otherwise card / amount / 3DS flag: tell 2C2P.</td></tr>
+<tr><td><code>PC-B050036</code></td><td>No route for this 3DS setting</td><td>Portal 3DS settings must allow <code>N</code>: ask 2C2P</td></tr>
+<tr><td><code>PC-B050087</code></td><td>Purchase item type missing or used twice</td><td>Exactly one <code>ticket</code> item</td></tr>
+<tr><td><code>PC-B054504</code> / <code>PC-B054505</code></td><td>Items don't add up / bad item price</td><td>Item price = total, same currency/decimals</td></tr>
+<tr><td><code>PC-B050041</code></td><td>Item type not set up on the office</td><td>Use <code>ticket</code>; ask 2C2P</td></tr>
+<tr><td><code>PC-B050008</code></td><td>Invalid CVV</td><td>send a 3–4 digit value (dummy <code>123</code>); CVV bypass must be on the office</td></tr>
+<tr><td><code>PC-B050007</code> / <code>PC-B050009</code></td><td>Invalid card number / expiry</td><td>13–19 digits / <code>MMYY</code>, not expired</td></tr>
+<tr><td><code>PC-B050031</code> / <code>PC-B050032</code></td><td>Authorization failed / call to acquirer failed</td><td>Declined: not approved</td></tr>
+<tr><td><code>PC-B050033</code></td><td>Duplicate payment (orderNo already approved / settled / voided / in progress)</td><td>New <code>orderNo</code>; inquire the old one</td></tr>
+<tr><td><code>PC-B050004</code></td><td>Invalid order number</td><td>§3.3</td></tr>
+<tr><td><code>PC-B050005</code> / <code>PC-B050006</code> / <code>PC-B050093</code></td><td>Amount / currency / decimals</td><td>§3.4 (<code>THB</code>, 2, 12-digit text)</td></tr>
+<tr><td><code>PC-B050015</code> / <code>16</code> / <code>17</code></td><td><code>apiRequest</code> missing / bad date / bad message ID</td><td>§3.2</td></tr>
+<tr><td><code>PC-B050018</code></td><td>Notification URLs invalid</td><td>All 4 present, absolute</td></tr>
+<tr><td><code>PC-B050021</code></td><td>Invalid product description</td><td>Non-empty, ≤ 50</td></tr>
+<tr><td><code>PC-B050083</code> / <code>PC-B050085</code></td><td>Airline data: required field missing / bad format</td><td>§4.1 airline table</td></tr>
+<tr><td><code>PC-B054514</code> / <code>PC-B054515</code></td><td>Billing address parts missing with airline data</td><td>Line1, City, PostCode, Country</td></tr>
+<tr><td><code>PC-B054502</code></td><td>Unknown country code</td><td>ISO numeric (<code>764</code>, <code>376</code>, <code>840</code>)</td></tr>
+<tr><td><code>PC-B051800</code></td><td>Wrong format or length; the message names the field</td><td>Fix that field</td></tr>
+<tr><td><code>PC-B050410</code></td><td><code>officeId</code> not recognised</td><td>Copy exactly from <code>credentials.env</code></td></tr>
+<tr><td><code>PC-B051401</code> / <code>PC-B051402</code></td><td>Payment type unknown / not enabled</td><td><code>CC-VI</code> / <code>CC-CA</code>; ask 2C2P to enable</td></tr>
+<tr><td><code>PC-B050088</code> (401)</td><td>API key missing or wrong</td><td>Header <code>apiKey</code></td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="void">5. Void: <code>POST /void</code></h2>
+<p><code>POST https://core.demo-paco.2c2p.com/api/2.0/void</code> · headers §3.1</p>
+<ul>
+  <li>Cancels the <b>whole</b> payment. There is no partial void (<code>voidAmount</code> / <code>voidItems</code> are ignored).</li>
+  <li>Only while the payment is approved and <b>not settled</b>: step <code>PA</code> or <code>PS</code>. With auto settlement the void window ends at the settlement cut-off; after that, refund.</li>
+  <li>Inquire first: step <code>PA</code>/<code>PS</code> → void, step <code>ST</code> → refund.</li>
+</ul>
+
+<h3>5.1 Fields</h3>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>apiRequest.requestMessageID</code> / <code>requestDateTime</code></td><td><span class="tag t-req">REQUIRED</span></td><td>§3.2</td><td>new UUID / UTC now</td></tr>
+<tr><td><code>orderNo</code></td><td><span class="tag t-req">REQUIRED</span> (UATP uses this identifier)</td><td>exact, case-sensitive</td><td>the payment's <code>orderNo</code></td></tr>
+<tr><td><code>paymentId</code></td><td>don't send</td><td>alternative to <code>orderNo</code>; if both are sent <code>paymentId</code> wins</td><td>–</td></tr>
+<tr><td><code>officeId</code></td><td><span class="tag t-opt">OPTIONAL</span></td><td>not needed; PACO uses the payment's office</td><td>leave out (harmless if sent)</td></tr>
+<tr><td><code>productDescription</code>, <code>issuerApprovalCode</code></td><td>don't send</td><td>not used</td><td>–</td></tr>
+</tbody>
+</table>
+
+<h3>5.2 Example</h3>
+<pre><code>{
+  "apiRequest": { "requestMessageID": "c7a1d0f2-4e8b-4b6a-9d3c-1f2e3a4b5c6d", "requestDateTime": "2026-12-08T09:30:00.000Z" },
+  "orderNo": "UATP-20261208-000123"
+}</code></pre>
+
+<h3>5.3 Reading the result</h3>
+<table>
+<thead><tr><th>HTTP</th><th>Result</th><th>UATP does</th></tr></thead>
+<tbody>
+<tr><td>200, <code>PC-B050000</code>, status <code>V</code> / step <code>VD</code></td><td><b>Voided. Final.</b> There's no pending void.</td><td>Store status, <code>pspResponse.pspReferenceNo</code> (the void's acquirer reference), <code>lastUpdatedDateTime</code>. Confirm with Inquiry (<code>V</code>).</td></tr>
+<tr><td>400 + code</td><td>Void failed (e.g. <code>PC-B050032</code> declined by acquirer)</td><td>See errors. <b>Inquire before retrying</b>: rarely the void went through anyway.</td></tr>
+<tr><td>timeout</td><td>Unknown</td><td>Inquire before retrying.</td></tr>
+</tbody>
+</table>
+<p class="small"><code>controllerInternalID</code> is <code>null</code> in the void response: identify the payment by <code>orderNo</code> / <code>invoiceNo2C2P</code>. <code>transactionDateTime</code> is the original payment time, not the void time. <code>voidAmount</code> is always the full amount.</p>
+
+<details>
+<summary>Example response: voided (HTTP 200)</summary>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": { "responseCode": "PC-B050000", "responseDescription": "&lt;text&gt;", "responseToRequestMessageId": "&lt;2C2P trace id&gt;", "responseMessageId": "&lt;uuid&gt;", "responseDateTime": "&lt;UTC&gt;" },
+  "data": {
+    "orderNo": "UATP-20261208-000123",
+    "invoiceNo2C2P": "&lt;2C2P invoice no&gt;",
+    "controllerInternalID": null,
+    "approvalCode": "&lt;original approval code&gt;",
+    "voidAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+    "paymentStatusInfo": { "paymentStatus": "V", "paymentStep": "VD", "lastUpdatedDateTime": "&lt;UTC&gt;" },
+    "transactionDateTime": "&lt;original payment time, UTC&gt;",
+    "pspResponse": { "pspReferenceNo": "&lt;void acquirer ref&gt;" },
+    "failedReason": null
+  }
+}</code></pre>
+</details>
+
+<h3>5.4 Void errors</h3>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th><th>Do</th></tr></thead>
+<tbody>
+<tr><td><code>PC-B050047</code></td><td>Already settled</td><td><b>Refund</b> instead</td></tr>
+<tr><td><code>PC-B050048</code></td><td>Already refunded or voided</td><td>Nothing to do; update your record</td></tr>
+<tr><td><code>PC-B050013</code></td><td>No approved payment with this <code>orderNo</code></td><td>Check value, environment, API key; inquire</td></tr>
+<tr><td><code>PC-B050045</code></td><td>Not approved yet</td><td>Inquire again later</td></tr>
+<tr><td><code>PC-B050046</code></td><td>Payment failed</td><td>Nothing to void</td></tr>
+<tr><td><code>PC-B050049</code></td><td>Can't be voided for another reason</td><td>Inquire: step <code>ST</code> → refund; otherwise ask 2C2P with the <code>orderNo</code></td></tr>
+<tr><td><code>PC-B050060</code></td><td>Settlement is running right now</td><td>Retry a little later; if it got settled, refund</td></tr>
+<tr><td><code>PC-B050032</code></td><td>Acquirer declined the void</td><td>Inquire, then decide</td></tr>
+<tr><td><code>PC-B050015</code> / <code>PC-B050004</code></td><td>No identifier / bad <code>orderNo</code> format</td><td>§3.3</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="refund">6. Refund: <code>POST /Refund/refund</code></h2>
+<p><code>POST https://core.demo-paco.2c2p.com/api/2.0/Refund/refund</code> · headers §3.1</p>
+<ul>
+  <li><b>Refunds by API are off by default</b>: 2C2P must enable them for UATP, otherwise every call returns <code>PC-B050096</code>.</li>
+  <li>Only for <b>settled</b> payments (step <code>ST</code>). Before settlement → void (<code>PC-B050053</code>).</li>
+  <li>Partial refunds allowed, several times, up to the settled amount, <b>max 99 refunds per payment</b>.</li>
+  <li>No callback when a refund finishes. One refund call per business action; make refunds on one order <b>one at a time</b>.</li>
+</ul>
+
+<h3>6.1 Fields</h3>
+<table>
+<thead><tr><th>Field</th><th>Required</th><th>Rule</th><th>UATP value</th></tr></thead>
+<tbody>
+<tr><td><code>apiRequest.requestMessageID</code> / <code>requestDateTime</code></td><td><span class="tag t-req">REQUIRED</span></td><td>valid UUID / date, else <code>PC-T999999</code></td><td>new UUID / UTC now</td></tr>
+<tr><td><code>officeId</code></td><td><span class="tag t-req">REQUIRED</span></td><td>the payment's office (<code>PC-B050410</code>)</td><td><span class="tag t-cred">CREDENTIALS</span> <code>PACO_OFFICE_ID</code></td></tr>
+<tr><td><code>orderNo</code></td><td><span class="tag t-req">REQUIRED</span></td><td>exact, case-sensitive</td><td>the payment's <code>orderNo</code></td></tr>
+<tr><td><code>refundAmount.*</code></td><td><span class="tag t-req">REQUIRED</span></td><td>&gt; 0, <code>THB</code>, ≤ settled − already refunded (<code>PC-B050040</code>)</td><td>full or partial amount</td></tr>
+<tr><td><code>localMakerChecker.maker.username</code></td><td><span class="tag t-req">REQUIRED</span></td><td>≤ 80 (≤ 50 recommended) (<code>PC-B050039</code>)</td><td><span class="tag t-dummy">DUMMY</span> <code>uatp-one-system</code></td></tr>
+<tr><td><code>refundItems[]</code></td><td>only for a <b>partial</b> refund</td><td>Full refund: <b>leave out</b>. Partial: required, one <code>ticket</code> entry whose price = the refund amount (<code>PC-B054507</code>), each type once (<code>PC-B050087</code>).</td><td>see example B</td></tr>
+<tr><td>&nbsp;&nbsp;<code>.purchaseItemType</code></td><td>with <code>refundItems</code></td><td>a type settled on that payment</td><td><code>ticket</code></td></tr>
+<tr><td>&nbsp;&nbsp;<code>.purchaseItemPriceBase.*</code></td><td>with <code>refundItems</code></td><td>amount object, same currency/decimals as <code>refundAmount</code></td><td>= <code>refundAmount</code></td></tr>
+</tbody>
+</table>
+<p class="small"><b>Don't send:</b> <code>refundNotificationURLs</code> (not used; an invalid URL fails the refund), <code>refundLinkExpiryDatetime</code> (a past value fails every refund, <code>PC-B053558</code>), <code>originalRefundAmount</code>, <code>refundToBankAccount</code>, <code>pspMakerChecker</code>, <code>customFieldList</code>, <code>issuerApprovalCode</code>. <code>refundNote</code> is optional (≤ 150, none of <code>; &lt; &gt; &amp; / \ "</code>).</p>
+
+<h3>6.2 Examples</h3>
+<details open>
+<summary>Example A: full refund (no <code>refundItems</code>)</summary>
+<pre><code>{
+  "apiRequest": { "requestMessageID": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b", "requestDateTime": "2026-12-10T10:00:00.000Z" },
+  "officeId": "&lt;PACO_OFFICE_ID&gt;",
+  "orderNo": "UATP-20261208-000123",
+  "refundAmount": { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+  "localMakerChecker": { "maker": { "username": "uatp-one-system" } }
+}</code></pre>
+</details>
+<details>
+<summary>Example B: partial refund 1,500.00 THB of the 7,000.00 payment (with <code>refundItems</code>)</summary>
+<pre><code>{
+  "apiRequest": { "requestMessageID": "6a7b8c9d-0e1f-4a2b-9c3d-4e5f6a7b8c9d", "requestDateTime": "2026-12-10T10:05:00.000Z" },
+  "officeId": "&lt;PACO_OFFICE_ID&gt;",
+  "orderNo": "UATP-20261208-000124",
+  "refundAmount": { "amount": 1500.00, "amountText": "000000150000", "currencyCode": "THB", "decimalPlaces": 2 },
+  "refundItems": [
+    { "purchaseItemType": "ticket",
+      "purchaseItemPriceBase": { "amount": 1500.00, "amountText": "000000150000", "currencyCode": "THB", "decimalPlaces": 2 } }
+  ],
+  "localMakerChecker": { "maker": { "username": "uatp-one-system" } }
+}</code></pre>
+</details>
+
+<h3>6.3 Reading the result: decide by <code>paymentStep</code>, not HTTP status</h3>
+<table>
+<thead><tr><th><code>data.paymentStatusInfo.paymentStep</code> (status)</th><th>Means</th><th>UATP records</th></tr></thead>
+<tbody>
+<tr><td><code>RF</code> (<code>R</code>)</td><td>Accepted by the acquirer</td><td>refunded</td></tr>
+<tr><td><code>RS</code> (<code>R</code>)</td><td>Refund settled straight away</td><td>refunded</td></tr>
+<tr><td><code>RP</code> (<code>R</code>)</td><td>Waiting for UATP's approver in the PACO Portal</td><td>pending approval</td></tr>
+<tr><td><code>RP2</code> (<code>R</code>)</td><td>Waiting for third-party / bank review</td><td>pending</td></tr>
+<tr><td><code>RI</code> (<code>PCRP</code>)</td><td>Waiting for bank details (bank-transfer refunds; not expected for cards)</td><td>pending</td></tr>
+<tr><td>HTTP 400 + code</td><td><b>Refund failed</b> (a failed refund is never 200)</td><td>failed; see errors</td></tr>
+</tbody>
+</table>
+<p>Both HTTP 200 and 202 can carry a successful or a pending refund. Pending refunds (<code>RP</code>, <code>RP2</code>, <code>RI</code>) can still end as <code>RR</code> rejected, <code>RE</code> approval expired or <code>RX</code> link expired: follow them in the PACO Portal or by Inquiry.</p>
+<div class="callout warn">
+  <p><b>Store <code>data.refundNo</code></b> (<code>&lt;orderNo&gt;-R01</code> … <code>-R99</code>). It's the only place the API gives it; Inquiry doesn't return it. Quote it to 2C2P support.</p>
+  <p><b><code>failedReason</code> is filled even on success</b> (e.g. "Approved"). Never use it to detect a failure.</p>
+</div>
+<table>
+<thead><tr><th>Store</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>refundNo</code>, refund amount, time, maker</td><td>Your own refund log (99-per-payment limit, what's left)</td></tr>
+<tr><td><code>paymentStatusInfo</code></td><td>Refund state</td></tr>
+<tr><td><code>refundedAmount</code> / <code>pendingRefundAmount</code></td><td>All confirmed / all pending refunds on this payment. Still refundable ≈ <code>settlementAmount − refundedAmount − pendingRefundAmount</code> (a hint; PACO checks on the next refund).</td></tr>
+</tbody>
+</table>
+
+<details>
+<summary>Example response: refunded (HTTP 200)</summary>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": { "responseCode": "PC-B050000", "responseDescription": "&lt;text&gt;", "responseToRequestMessageId": "&lt;2C2P trace id&gt;", "responseMessageId": "&lt;uuid&gt;", "responseDateTime": "&lt;UTC&gt;" },
+  "data": {
+    "orderNo": "UATP-20261208-000123",
+    "refundNo": "UATP-20261208-000123-R01",
+    "paymentStatusInfo": { "paymentStatus": "R", "paymentStep": "RF", "lastUpdatedDateTime": "&lt;UTC&gt;" },
+    "settlementAmount":    { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+    "refundedAmount":      { "amount": 3500.00, "amountText": "000000350000", "currencyCode": "THB", "decimalPlaces": 2 },
+    "pendingRefundAmount": { "amount": 0, "amountText": "000000000000", "currencyCode": "THB", "decimalPlaces": 2 },
+    "refundItems": [],
+    "failedReason": "Approved",
+    "pspResponse": { "…": "acquirer answer, support only" }
+  }
+}</code></pre>
+<p class="small">Illustrative values. The <code>responseCode</code> on a successful refund isn't separately documented: decide by <code>paymentStep</code>.</p>
+</details>
+
+<h3>6.4 Refund errors</h3>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th><th>Do</th></tr></thead>
+<tbody>
+<tr><td><code>PC-B050096</code></td><td>Refunds by API not enabled</td><td>Ask 2C2P to enable</td></tr>
+<tr><td><code>PC-B050053</code></td><td>Can't be refunded (e.g. not settled yet)</td><td>Inquire: <code>PA</code>/<code>PS</code> → void</td></tr>
+<tr><td><code>PC-B050040</code> / <code>PC-B050052</code></td><td>Amount missing, wrong currency, ≤ 0 or more than what's left</td><td>Check settled − already refunded</td></tr>
+<tr><td><code>PC-B050039</code></td><td><code>localMakerChecker.maker.username</code> missing</td><td>Send it on every refund</td></tr>
+<tr><td><code>PC-B054507</code></td><td>Refund items don't add up to the refund amount</td><td>Item price = <code>refundAmount</code></td></tr>
+<tr><td><code>PC-B050041</code> / <code>PC-B050087</code></td><td>Item type not on the payment / missing or duplicated</td><td>One <code>ticket</code> entry</td></tr>
+<tr><td><code>PC-B050042</code></td><td>Itemized refund not enabled for the company</td><td>Ask 2C2P</td></tr>
+<tr><td><code>PC-B050032</code></td><td>Acquirer declined the refund</td><td>Record failed; inquire before retrying</td></tr>
+<tr><td><code>PC-B050410</code></td><td><code>officeId</code> missing</td><td>Send it</td></tr>
+<tr><td><code>PC-B051939</code></td><td>Invalid e-mail (e.g. <code>maker.email</code>)</td><td>Fix or leave out</td></tr>
+<tr><td><code>PC-B053558</code></td><td><code>refundLinkExpiryDatetime</code> in the past</td><td>Leave it out</td></tr>
+<tr><td><code>PC-B054514</code></td><td><code>refundNote</code> too long / forbidden character</td><td>≤ 150, no <code>; &lt; &gt; &amp; / \ "</code></td></tr>
+<tr><td><code>PC-T999999</code></td><td>A value in the wrong format (UUID, date, URL) or text too long</td><td>Validate before sending; don't send <code>refundNotificationURLs</code></td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="inquiry">7. Inquiry: <code>GET /Inquiry/transactionStatus</code></h2>
+<p><code>GET https://core.demo-paco.2c2p.com/api/2.0/Inquiry/transactionStatus?orderNo=UATP-20261208-000123</code></p>
+<ul>
+  <li>Headers: <code>apiKey</code>, <code>Accept: application/json</code>. No body, no <code>officeId</code>. Plain JSON in UAT <b>and</b> production.</li>
+  <li><code>orderNo</code>: your own number only (not <code>invoiceNo2C2P</code>), exact and case-sensitive, <b>URL-encoded</b> (<code>+</code> → <code>%2B</code>).</li>
+  <li>Call it: after every payment response, after every notification, before and after void/refund, after any timeout, and in a scheduled job for payments still not final.</li>
+</ul>
+
+<h3>7.1 Picking the right entry</h3>
+<p><code>data</code> is an <b>array</b>: one entry per payment attempt with this <code>orderNo</code> (newest first) <b>plus one entry per refund</b>. The entry with the most recent change comes first, so a refund can come before its payment. <b>Don't just take <code>data[0]</code>.</b></p>
+<pre><code>REFUND_STEPS = { RI, RP, RP2, RP3, RF, RS, RR, RE, RX }
+
+payment = first entry in data whose paymentStatusInfo.paymentStep is NOT in REFUND_STEPS
+refunds = entries whose paymentStep IS in REFUND_STEPS
+
+decision = payment.paymentStatusInfo.paymentStatus</code></pre>
+<p class="small">Check the step, not the status: a rejected refund may not carry status <code>R</code>/<code>PCRP</code>. On an unknown step, act on <code>paymentStatus</code>.</p>
+
+<h3>7.2 Status table</h3>
+<table>
+<thead><tr><th><code>paymentStatus</code></th><th>Steps</th><th>Means for UATP</th><th>Final?</th><th>Can still</th></tr></thead>
+<tbody>
+<tr><td><code>A</code></td><td><code>PA</code>, <code>PS</code></td><td><b>Paid</b>: approved, not captured yet</td><td>No</td><td>void (auto settlement captures at cut-off)</td></tr>
+<tr><td><code>S</code></td><td><code>ST</code></td><td><b>Paid</b> and settled</td><td>Yes (for the payment)</td><td>refund</td></tr>
+<tr><td><code>F</code></td><td><code>PR</code>, <code>PT</code>, <code>SE</code>, …</td><td>Not paid (rejected / timeout / error)</td><td>Yes</td><td>nothing</td></tr>
+<tr><td><code>C</code> / <code>E</code></td><td><code>AB</code>, <code>PC</code> / <code>PE</code></td><td>Not paid (cancelled / expired)</td><td>Yes</td><td>nothing</td></tr>
+<tr><td><code>V</code></td><td><code>VD</code></td><td>Voided</td><td>Yes</td><td>nothing</td></tr>
+<tr><td><code>I</code>, <code>P</code>, <code>PCPS</code></td><td>various</td><td>In progress</td><td>No</td><td>wait, inquire later</td></tr>
+<tr><td><code>R</code> / <code>PCRP</code></td><td>refund steps</td><td>A refund entry (not the payment)</td><td><code>RF</code>/<code>RS</code>/<code>RR</code>/<code>RE</code>/<code>RX</code> finished</td><td>–</td></tr>
+</tbody>
+</table>
+<p class="small">If a notification and an inquiry disagree, trust the latest inquiry.</p>
+
+<h3>7.3 What to use</h3>
+<table>
+<thead><tr><th>Field</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>paymentStatusInfo.paymentStatus</code> / <code>paymentStep</code> / <code>lastUpdatedDttm</code></td><td>The decision and when it last changed (UTC)</td></tr>
+<tr><td><code>controllerInternalId</code> (lower-case d)</td><td>Payment ID of that attempt</td></tr>
+<tr><td><code>invoiceNo2C2P</code>, <code>pspReferenceNo</code>, <code>pspInvoiceNo</code></td><td>References</td></tr>
+<tr><td><code>priorPaymentResponseDetails.responseCode</code></td><td>Result of the payment call itself. <b>Doesn't change</b> after settlement, void or refund: use <code>paymentStatusInfo</code> for the current state.</td></tr>
+<tr><td><code>creditCardPaymentDetails.cardNumber</code></td><td>Masked card</td></tr>
+</tbody>
+</table>
+<p class="small">Not in this API: amounts, payment type, approval code, <code>failedReason</code>, refund number. Keep them from the original responses.</p>
+
+<details open>
+<summary>Example response: settled payment with one refund (HTTP 200)</summary>
+<pre><code>{
+  "version": "2.0",
+  "apiResponse": { "responseCode": "PC-B050000", "responseDescription": "&lt;text&gt;" },
+  "data": [
+    { "orderNo": "UATP-20261208-000123", "controllerInternalId": "&lt;32 hex&gt;", "invoiceNo2C2P": "&lt;…&gt;",
+      "paymentStatusInfo": { "paymentStatus": "R", "paymentStep": "RF", "lastUpdatedDttm": "2026-12-10T10:00:02Z" } },
+    { "orderNo": "UATP-20261208-000123", "controllerInternalId": "&lt;32 hex&gt;", "invoiceNo2C2P": "&lt;…&gt;", "pspReferenceNo": "&lt;…&gt;",
+      "paymentStatusInfo": { "paymentStatus": "S", "paymentStep": "ST", "lastUpdatedDttm": "2026-12-09T01:00:00Z" },
+      "priorPaymentResponseDetails": { "responseCode": "PC-B050000", "responseDescription": "&lt;text&gt;" },
+      "creditCardPaymentDetails": { "cardNumber": "411111XXXXXX1111" } }
+  ]
+}</code></pre>
+<p class="small"><code>data[0]</code> is the refund (step <code>RF</code>); the payment's status is <code>S</code>/<code>ST</code> from <code>data[1]</code>. Illustrative values.</p>
+</details>
+
+<h3>7.4 Inquiry errors</h3>
+<table>
+<thead><tr><th>Result</th><th>Meaning</th><th>Do</th></tr></thead>
+<tbody>
+<tr><td>HTTP 400 <code>PC-B052201</code></td><td>No payment with this <code>orderNo</code> for UATP's company</td><td>Check value, environment (UAT vs PRD), API key. After a payment timeout: the payment wasn't created (§9.2).</td></tr>
+<tr><td>HTTP 401 <code>PC-B050088</code></td><td>API key missing or wrong</td><td>Check header</td></tr>
+<tr><td><code>PC-T999999</code></td><td><code>orderNo</code> empty or bad format (often an un-encoded <code>+</code>)</td><td>Validate and URL-encode</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="notification">8. Backend notification (to <code>backendUrl</code>)</h2>
+<p>Even without a browser, PACO sends a <b>POST</b> to <code>notificationUrls.backendUrl</code> once the payment has an outcome. UATP's endpoint must:</p>
+<ol>
+  <li><b>Answer HTTP 2xx immediately</b> (PACO waits up to 30 s), then process. Any 2xx counts as delivered; the body is ignored.</li>
+  <li>Expect <b>one attempt only, no retry</b>. If you need a resend, ask 2C2P. That's why Inquiry (and a scheduled Inquiry job) is mandatory.</li>
+  <li>Be <b>idempotent</b>: the same result also arrives via the payment response and Inquiry.</li>
+  <li><b>Never act on it alone</b>: call Inquiry and update the record from its <code>paymentStatus</code>.</li>
+  <li>Body format: UAT plain JSON (UATP's requests are plain JSON; check <code>Content-Type</code> and handle JOSE too). <b>Production: always JOSE</b>.</li>
+</ol>
+<p class="small">Body: <code>{ "version", "apiResponse": {…}, "data": { "paymentResult": {…}, "autoRedirectDelayTimer" } }</code>. Failures also arrive in <code>data.paymentResult</code> with their code in <code>apiResponse.responseCode</code>. <code>failedReason</code> is always <code>null</code> here. Refunds and voids send no notification.</p>
+
+<!-- ============================================================ -->
+<h2 id="logic">9. Decision logic, retries, idempotency</h2>
+
+<h3>9.1 Cancel button (void or refund?)</h3>
+<pre><code>entry = Inquiry(orderNo) → payment entry (§7.1)
+if   entry.paymentStep in (PA, PS)  → POST /void
+elif entry.paymentStep == ST         → POST /Refund/refund (full: no refundItems)
+else                                 → not possible (F / C / E / V, or still in progress)
+then Inquiry(orderNo) again and store the new state</code></pre>
+<p class="small">Race at the cut-off: a void may return <code>PC-B050060</code> (settlement running: retry later) or <code>PC-B050047</code> (already settled: refund).</p>
+
+<h3>9.2 Timeouts and retries</h3>
+<table>
+<thead><tr><th>Situation</th><th>Do</th></tr></thead>
+<tbody>
+<tr><td>Payment timed out</td><td>Inquiry. <code>PC-B052201</code> (not found) → resend (new <code>requestMessageID</code>). <code>A</code>/<code>S</code> → approved, don't resend. <code>F</code> → declined. <code>I</code>/<code>P</code> → wait and inquire again.</td></tr>
+<tr><td>Void timed out or 400</td><td>Inquiry. <code>V</code> → done. Still <code>PA</code>/<code>PS</code> → you may void again. <code>ST</code> → refund.</td></tr>
+<tr><td>Refund timed out</td><td>Inquiry and look for a new refund-step entry. <b>Never retry blind</b>: a second call can refund twice.</td></tr>
+<tr><td>Any retry</td><td>Always a new <code>requestMessageID</code> and fresh <code>requestDateTime</code>.</td></tr>
+</tbody>
+</table>
+
+<h3>9.3 Scheduled Inquiry job</h3>
+<p>Run Inquiry regularly for UATP payments not yet in a final state: <code>A</code> (until <code>S</code> after the cut-off), <code>I</code>, <code>P</code>, payments with no answer, and refunds at <code>RP</code>/<code>RP2</code>/<code>RI</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="errors">10. Error code reference (all four APIs)</h2>
+<table>
+<thead><tr><th>Code</th><th>API</th><th>Meaning</th><th>Do</th></tr></thead>
+<tbody>
+<tr><td>TLS reset, no HTTP</td><td>all</td><td>IP not allowlisted</td><td>Use the allowlisted server</td></tr>
+<tr><td>HTTP 401 <code>PC-B050088</code></td><td>all</td><td>API key missing/wrong</td><td>Header <code>apiKey</code>, value from <code>credentials.env</code></td></tr>
+<tr><td>HTTP 403 (no body)</td><td>all</td><td>Wrong API version</td><td><code>/api/2.0/</code></td></tr>
+<tr><td>HTTP 415 (no body)</td><td>POST</td><td>JSON where JOSE required</td><td>JOSE (production)</td></tr>
+<tr><td><code>PC-B050000</code></td><td>all</td><td>Done</td><td>Payment: still confirm with Inquiry</td></tr>
+<tr><td><code>PC-B050001</code> / <code>02</code></td><td>payment</td><td>Pending</td><td>Not expected for UATP; inquire</td></tr>
+<tr><td><code>PC-B050004</code></td><td>payment, void, refund</td><td>Invalid <code>orderNo</code></td><td>§3.3</td></tr>
+<tr><td><code>PC-B050005</code> / <code>06</code> / <code>93</code></td><td>payment, refund</td><td>Amount / currency / decimals</td><td>§3.4</td></tr>
+<tr><td><code>PC-B050007</code> / <code>08</code> / <code>09</code></td><td>payment</td><td>Card number / CVV / expiry</td><td>§4.1</td></tr>
+<tr><td><code>PC-B050013</code></td><td>void</td><td>No approved payment for <code>orderNo</code></td><td>Inquire</td></tr>
+<tr><td><code>PC-B050015</code> / <code>16</code> / <code>17</code></td><td>POST</td><td>Envelope</td><td>§3.2</td></tr>
+<tr><td><code>PC-B050018</code></td><td>payment</td><td>Notification URLs</td><td>All 4</td></tr>
+<tr><td><code>PC-B050021</code></td><td>payment</td><td>Product description</td><td>≤ 50, non-empty</td></tr>
+<tr><td><code>PC-B050031</code> / <code>32</code></td><td>payment (202), void/refund (400)</td><td>Declined / acquirer call failed</td><td>Not done</td></tr>
+<tr><td><code>PC-B050033</code></td><td>payment</td><td>Duplicate payment</td><td>New <code>orderNo</code></td></tr>
+<tr><td><code>PC-B050035</code> / <code>36</code></td><td>payment</td><td>No routing</td><td>Ticket item; §4.3</td></tr>
+<tr><td><code>PC-B050039</code></td><td>refund</td><td>Maker missing</td><td>§6.1</td></tr>
+<tr><td><code>PC-B050040</code> / <code>52</code></td><td>refund</td><td>Refund amount</td><td>≤ what's left</td></tr>
+<tr><td><code>PC-B050041</code> / <code>87</code></td><td>payment, refund</td><td>Item type not set up / missing or duplicated</td><td>One <code>ticket</code> item</td></tr>
+<tr><td><code>PC-B050042</code></td><td>refund</td><td>Itemized refund not enabled</td><td>Ask 2C2P</td></tr>
+<tr><td><code>PC-B050045</code> / <code>46</code> / <code>47</code> / <code>48</code> / <code>49</code></td><td>void</td><td>Not approved / failed / settled / already voided-refunded / not voidable</td><td>§5.4</td></tr>
+<tr><td><code>PC-B050053</code></td><td>refund</td><td>Not refundable (not settled)</td><td>Void instead</td></tr>
+<tr><td><code>PC-B050060</code></td><td>void</td><td>Settlement running</td><td>Retry later</td></tr>
+<tr><td><code>PC-B050083</code> / <code>85</code></td><td>payment</td><td>Airline data missing / format</td><td>§4.1</td></tr>
+<tr><td><code>PC-B050096</code></td><td>refund</td><td>Refund API not enabled</td><td>Ask 2C2P</td></tr>
+<tr><td><code>PC-B050410</code></td><td>payment, refund</td><td><code>officeId</code></td><td>Copy exactly</td></tr>
+<tr><td><code>PC-B051401</code> / <code>02</code></td><td>payment</td><td>Payment type unknown / not enabled</td><td><code>CC-VI</code>/<code>CC-CA</code></td></tr>
+<tr><td><code>PC-B051800</code></td><td>payment</td><td>Format/length; message names the field</td><td>Fix that field</td></tr>
+<tr><td><code>PC-B051939</code></td><td>refund</td><td>Invalid e-mail</td><td>Fix</td></tr>
+<tr><td><code>PC-B052201</code></td><td>inquiry</td><td>Not found</td><td>§7.4</td></tr>
+<tr><td><code>PC-B053558</code></td><td>refund</td><td>Link expiry in the past</td><td>Leave it out</td></tr>
+<tr><td><code>PC-B054502</code></td><td>payment</td><td>Unknown country code</td><td>ISO numeric</td></tr>
+<tr><td><code>PC-B054504</code> / <code>05</code></td><td>payment</td><td>Items sum / item price</td><td>§4.1</td></tr>
+<tr><td><code>PC-B054507</code></td><td>refund</td><td>Refund items sum</td><td>= refund amount</td></tr>
+<tr><td><code>PC-B054514</code> / <code>15</code></td><td>payment</td><td>Billing address with airline data</td><td>§4.1</td></tr>
+<tr><td><code>PC-B054514</code></td><td>refund</td><td><code>refundNote</code></td><td>§6.4</td></tr>
+<tr><td><code>PC-T999999</code></td><td>inquiry, refund, void</td><td>Generic format error</td><td>Validate; URL-encode</td></tr>
+<tr><td><code>PC-T051908</code></td><td>POST (production)</td><td>No public key set</td><td>JOSE setup with 2C2P</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="tests">11. Test cases (QA)</h2>
+<div class="callout">
+  <p><b>Rules for every test:</b> run from the allowlisted UAT server; new <code>orderNo</code> per payment test unless the case says otherwise; after each payment/void/refund, run Inquiry and record the payment entry's status/step; record <code>orderNo</code>, <code>requestMessageID</code>, HTTP status, <code>responseCode</code>; never record full card numbers. Base payload = §4.2 Example A.</p>
+  <p><b>UAT test outcomes:</b> a UAT office may be set up to return a fixed result for every card (always approve / decline / time out). If a decline test is approved (or every card declines), ask 2C2P how UATP's UAT office is set up and to set the outcome you need.</p>
+</div>
+
+<h3>11.1 Connectivity</h3>
+<table>
+<thead><tr><th>ID</th><th>Steps</th><th>Expected</th></tr></thead>
+<tbody>
+<tr><td>TC-01</td><td>Inquiry for <code>UATP-NOTEXIST-0001</code> with the correct API key</td><td>HTTP 400 <code>PC-B052201</code> (proves network + key)</td></tr>
+<tr><td>TC-02</td><td>Same with a wrong <code>apiKey</code> value</td><td>HTTP 401 <code>PC-B050088</code></td></tr>
+<tr><td>TC-03</td><td>(optional) Call from a machine that isn't allowlisted</td><td>TLS reset, no HTTP status</td></tr>
+</tbody>
+</table>
+
+<h3>11.2 Payment</h3>
+<table>
+<thead><tr><th>ID</th><th>Steps (change vs Example A)</th><th>Expected response</th><th>Expected Inquiry</th></tr></thead>
+<tbody>
+<tr><td>TC-10</td><td>Example A as is (Visa)</td><td>200 <code>PC-B050000</code>, <code>A</code>/<code>PA</code>, masked card <code>411111XXXXXX1111</code></td><td><code>A</code>/<code>PA</code>; after the cut-off <code>S</code>/<code>ST</code></td></tr>
+<tr><td>TC-11</td><td>Example B (Mastercard <code>5555555555554444</code>, <code>CC-CA</code>, 2 segments, 2 passengers, 1 <code>ticket</code> item 7,000.00)</td><td>200 <code>PC-B050000</code></td><td><code>A</code>/<code>PA</code></td></tr>
+<tr><td>TC-12</td><td>Decline card <code>4444333322221111</code>, <code>paymentType</code> <code>CC-VI</code></td><td>202, code ≠ <code>PC-B050000</code>, <code>paymentIncompleteResult.failedReason</code></td><td><code>F</code> (e.g. <code>PR</code>)</td></tr>
+<tr><td>TC-13</td><td>Backend notification for TC-10: check UATP's <code>backendUrl</code> log</td><td>One POST received, answered 2xx immediately, followed by an Inquiry call from UATP</td><td>matches TC-10</td></tr>
+<tr><td>TC-14</td><td>Remove <code>purchaseItemize</code></td><td><code>PC-B050035</code></td><td>no approved payment</td></tr>
+<tr><td>TC-15</td><td>Rename <code>purchaseItemize</code> → <code>purchaseItems</code></td><td><code>PC-B050035</code> (item silently ignored)</td><td>no approved payment</td></tr>
+<tr><td>TC-16</td><td>Two items both <code>ticket</code> (1,750.00 each)</td><td><code>PC-B050087</code></td><td>no approved payment</td></tr>
+<tr><td>TC-17</td><td>Item price 3,000.00 while total 3,500.00</td><td><code>PC-B054504</code></td><td>no approved payment</td></tr>
+<tr><td>TC-18</td><td>Resend TC-10 with the same <code>orderNo</code> (new message ID)</td><td><code>PC-B050033</code></td><td>still the TC-10 state</td></tr>
+<tr><td>TC-19</td><td><code>orderNo</code> <code>UATP 2026.001</code> (space, dot)</td><td><code>PC-B050004</code></td><td>–</td></tr>
+<tr><td>TC-20</td><td><code>currencyCode</code> <code>"764"</code></td><td><code>PC-B050006</code></td><td>–</td></tr>
+<tr><td>TC-21</td><td><code>decimalPlaces</code> <code>0</code></td><td><code>PC-B050093</code></td><td>–</td></tr>
+<tr><td>TC-22</td><td><code>amount</code> <code>0</code>, <code>amountText</code> <code>000000000000</code></td><td><code>PC-B050005</code></td><td>–</td></tr>
+<tr><td>TC-23</td><td><code>cardExpiryMMYY</code> <code>0120</code> (expired)</td><td><code>PC-B050009</code></td><td>–</td></tr>
+<tr><td>TC-24</td><td><code>cvvCode</code> left empty</td><td>rejected (<code>PC-B050008</code> or a field-format code)</td><td>–</td></tr>
+<tr><td>TC-25</td><td>Remove <code>billingAddress</code></td><td><code>PC-B054514</code> / <code>PC-B054515</code> (or <code>PC-B050083</code>)</td><td>–</td></tr>
+<tr><td>TC-26</td><td><code>departure.countryCode</code> <code>"IL"</code></td><td><code>PC-B051800</code> naming the field, or <code>PC-B054502</code></td><td>–</td></tr>
+<tr><td>TC-27</td><td><code>marketingFlightNo</code> <code>"TBD"</code></td><td><code>PC-B050085</code> or <code>PC-B051800</code> naming the field</td><td>–</td></tr>
+<tr><td>TC-28</td><td><code>apiRequest.requestMessageId</code> (lower-case d)</td><td><code>PC-B050017</code></td><td>–</td></tr>
+<tr><td>TC-29</td><td>Remove <code>notificationUrls.backendUrl</code></td><td><code>PC-B050018</code></td><td>–</td></tr>
+<tr><td>TC-30</td><td><code>paymentType</code> <code>CC-AX</code> (not enabled for UATP)</td><td><code>PC-B051402</code> or <code>PC-B050035</code></td><td>–</td></tr>
+<tr><td>TC-31</td><td>Retry after a decline: resend TC-12's <code>orderNo</code> with the Visa approve card</td><td>200 <code>PC-B050000</code> (reuse after <code>F</code> is allowed)</td><td>2 entries, newest first: <code>A</code> then <code>F</code>; status = <code>A</code></td></tr>
+</tbody>
+</table>
+<p class="small">Some negative cases return HTTP 400, others HTTP 202 with the error code. QA checks the <code>responseCode</code>; the HTTP status column is informational.</p>
+
+<h3>11.3 Void</h3>
+<table>
+<thead><tr><th>ID</th><th>Steps</th><th>Expected response</th><th>Expected Inquiry</th></tr></thead>
+<tbody>
+<tr><td>TC-40</td><td>New approved payment, void it <b>before the cut-off</b> by <code>orderNo</code></td><td>200 <code>PC-B050000</code>, <code>V</code>/<code>VD</code>, <code>controllerInternalID</code> <code>null</code>, <code>voidAmount</code> = full amount</td><td><code>V</code>/<code>VD</code></td></tr>
+<tr><td>TC-41</td><td>Void TC-40 again</td><td>400 <code>PC-B050048</code></td><td><code>V</code>/<code>VD</code></td></tr>
+<tr><td>TC-42</td><td>Void <code>UATP-NOTEXIST-0002</code></td><td>400 <code>PC-B050013</code></td><td>–</td></tr>
+<tr><td>TC-43</td><td>Void the declined TC-12 payment</td><td>400 <code>PC-B050046</code> (or <code>PC-B050013</code>)</td><td><code>F</code></td></tr>
+<tr><td>TC-44</td><td>Void TC-10 <b>after</b> it reached <code>S</code>/<code>ST</code></td><td>400 <code>PC-B050047</code></td><td><code>S</code>/<code>ST</code></td></tr>
+<tr><td>TC-45</td><td>Body without <code>orderNo</code></td><td>400 <code>PC-B050015</code></td><td>–</td></tr>
+<tr><td>TC-46</td><td>Reuse TC-40's <code>orderNo</code> for a new payment</td><td><code>PC-B050033</code> (voided order numbers can't be reused)</td><td><code>V</code></td></tr>
+</tbody>
+</table>
+
+<h3>11.4 Refund (needs refunds by API enabled and a settled payment)</h3>
+<table>
+<thead><tr><th>ID</th><th>Steps</th><th>Expected response</th><th>Expected Inquiry</th></tr></thead>
+<tbody>
+<tr><td>TC-50</td><td>Refund an <b>unsettled</b> payment (<code>A</code>/<code>PA</code>)</td><td>400 <code>PC-B050053</code></td><td>payment <code>A</code>/<code>PA</code></td></tr>
+<tr><td>TC-51</td><td>Full refund of TC-10 (<code>S</code>/<code>ST</code>), Example A</td><td>200/202, step <code>RF</code> or <code>RS</code> (or <code>RP</code> if an approver is set up), <code>refundNo</code> <code>…-R01</code>, <code>failedReason</code> may say "Approved"</td><td><code>data[0]</code> = refund entry; payment entry still <code>S</code>/<code>ST</code></td></tr>
+<tr><td>TC-52</td><td>Refund TC-10 again 1.00 THB</td><td>400 <code>PC-B050040</code> (nothing left)</td><td>unchanged</td></tr>
+<tr><td>TC-53</td><td>Partial refund 1,500.00 of TC-11 (Example B, with <code>refundItems</code>)</td><td><code>RF</code>/<code>RS</code>, <code>refundNo</code> <code>…-R01</code>, <code>refundedAmount</code> 1,500.00</td><td>refund entry + payment <code>S</code>/<code>ST</code></td></tr>
+<tr><td>TC-54</td><td>Second partial refund 1,000.00 of TC-11 (one at a time)</td><td><code>refundNo</code> <code>…-R02</code>, <code>refundedAmount</code> 2,500.00</td><td>two refund entries</td></tr>
+<tr><td>TC-55</td><td>Partial refund of TC-11 without <code>refundItems</code></td><td>Rejected (partial refund of an itemized payment requires items). Exact code not documented: record it.</td><td>unchanged</td></tr>
+<tr><td>TC-56</td><td>Partial refund with <code>refundItems</code> price ≠ <code>refundAmount</code></td><td>400 <code>PC-B054507</code></td><td>unchanged</td></tr>
+<tr><td>TC-57</td><td>Refund without <code>localMakerChecker</code></td><td>400 <code>PC-B050039</code></td><td>unchanged</td></tr>
+<tr><td>TC-58</td><td>Refund without <code>officeId</code></td><td>400 <code>PC-B050410</code></td><td>unchanged</td></tr>
+<tr><td>TC-59</td><td>Refund more than settled (e.g. 9,000.00 on TC-11)</td><td>400 <code>PC-B050040</code></td><td>unchanged</td></tr>
+<tr><td>TC-60</td><td><code>apiRequest.requestMessageID</code> <code>"abc"</code> (not a UUID)</td><td><code>PC-T999999</code></td><td>unchanged</td></tr>
+</tbody>
+</table>
+<p class="small">If every refund returns <code>PC-B050096</code>, refunds by API aren't enabled yet: stop and ask 2C2P (not a code issue).</p>
+
+<h3>11.5 Inquiry</h3>
+<table>
+<thead><tr><th>ID</th><th>Steps</th><th>Expected</th></tr></thead>
+<tbody>
+<tr><td>TC-70</td><td>Inquiry TC-10 right after payment</td><td>200, one entry <code>A</code>/<code>PA</code>, <code>controllerInternalId</code> = payment's <code>controllerInternalID</code></td></tr>
+<tr><td>TC-71</td><td>Inquiry after the cut-off</td><td><code>S</code>/<code>ST</code>, <code>priorPaymentResponseDetails.responseCode</code> still <code>PC-B050000</code></td></tr>
+<tr><td>TC-72</td><td>Inquiry TC-11 after TC-53/54</td><td>Refund entries may come first; your picker (§7.1) returns the payment entry <code>S</code>/<code>ST</code></td></tr>
+<tr><td>TC-73</td><td>Payment with <code>orderNo</code> <code>UATP-TEST+1</code>; inquire with <code>%2B</code>, then with a raw <code>+</code></td><td>Encoded: found. Raw: <code>PC-B052201</code> or <code>PC-T999999</code></td></tr>
+<tr><td>TC-74</td><td>Inquiry with the wrong case (<code>uatp-20261208-000123</code>)</td><td><code>PC-B052201</code></td></tr>
+</tbody>
+</table>
+
+<h3>11.6 Definition of done (UAT)</h3>
+<ol>
+  <li>TC-10/11 approved and confirmed by Inquiry; TC-12 declined and confirmed <code>F</code>.</li>
+  <li>Notification received and answered 2xx (TC-13); status taken from Inquiry, not from the notification.</li>
+  <li>Void before cut-off (TC-40) and refund after settlement (TC-51, TC-53) work; <code>refundNo</code> stored.</li>
+  <li>Timeout handling (§9.2) implemented: no blind retries.</li>
+  <li>No full card numbers or credentials in logs or test evidence.</li>
+  <li>Before production: all of the above repeated with JOSE (2C2P sends the setup).</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="curl">12. Running the calls by hand (curl)</h2>
+<p><b>Where:</b> on UATP's UAT server whose IP 2C2P allowlisted, in a folder that holds <code>credentials.env</code> and the request JSON files. The commands read the key from the file, so the value never appears on screen. <b>Don't add <code>-v</code></b>: it prints the <code>apiKey</code> header.</p>
+
+<p>Load the credentials into the shell:</p>
+<pre><code>set -a; . ./credentials.env; set +a</code></pre>
+
+<p>Payment (save Example A as <code>payment.json</code>; replace <code>&lt;PACO_OFFICE_ID&gt;</code> with <code>${PACO_OFFICE_ID}</code> via <code>envsubst</code>, new UUID and time each run):</p>
+<pre><code>envsubst &lt; payment.json | curl -sS -X POST "https://core.demo-paco.2c2p.com/api/2.0/Payment/nonUi" -H "apiKey: ${PACO_API_KEY}" -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @- -w "\nHTTP %{http_code}\n"</code></pre>
+
+<p>Void (save §5.2 as <code>void.json</code>):</p>
+<pre><code>curl -sS -X POST "https://core.demo-paco.2c2p.com/api/2.0/void" -H "apiKey: ${PACO_API_KEY}" -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @void.json -w "\nHTTP %{http_code}\n"</code></pre>
+
+<p>Refund (save §6.2 Example A as <code>refund.json</code>, with <code>${PACO_OFFICE_ID}</code>):</p>
+<pre><code>envsubst &lt; refund.json | curl -sS -X POST "https://core.demo-paco.2c2p.com/api/2.0/Refund/refund" -H "apiKey: ${PACO_API_KEY}" -H "Content-Type: application/json" -H "Accept: application/json" --data-binary @- -w "\nHTTP %{http_code}\n"</code></pre>
+
+<p>Inquiry:</p>
+<pre><code>curl -sS -G "https://core.demo-paco.2c2p.com/api/2.0/Inquiry/transactionStatus" --data-urlencode "orderNo=UATP-20261208-000123" -H "apiKey: ${PACO_API_KEY}" -H "Accept: application/json" -w "\nHTTP %{http_code}\n"</code></pre>
+
+<p class="small">Generate a message ID with <code>uuidgen</code> and the time with <code>date -u +%Y-%m-%dT%H:%M:%S.000Z</code>. In the JSON files use <code>"officeId": "${PACO_OFFICE_ID}"</code> so <code>envsubst</code> fills it in. Card-carrying payment files are test data only (UAT test cards).</p>
+
+<!-- ============================================================ -->
+<h2 id="golive">13. What changes in production</h2>
+<table>
+<thead><tr><th>Item</th><th>UAT</th><th>Production</th></tr></thead>
+<tbody>
+<tr><td>Base URL</td><td><code>core.demo-paco.2c2p.com</code></td><td><code>core.paco.2c2p.com</code></td></tr>
+<tr><td>Payment, void, refund body</td><td>plain JSON</td><td><b>JOSE</b>: <code>Content-Type</code> and <code>Accept: application/jose</code>, body = compact JWE. 2C2P will send UATP the setup steps (key pairs, Portal upload, JOSE test in UAT first).</td></tr>
+<tr><td>Inquiry</td><td>plain JSON</td><td>plain JSON (unchanged)</td></tr>
+<tr><td>Notification body</td><td>plain JSON (handle JOSE too)</td><td>always JOSE</td></tr>
+<tr><td>API key, office ID</td><td>UAT values</td><td>separate production values (in the production <code>credentials.env</code> / secret store)</td></tr>
+<tr><td>Server IP</td><td>UAT allowlist</td><td>production IP allowlisted separately</td></tr>
+<tr><td>Cards</td><td>test cards only</td><td>real cards only</td></tr>
+<tr><td>Dummy values</td><td>allowed</td><td><b>all replaced</b> (§14)</td></tr>
+</tbody>
+</table>
+<p>Go-live checklist: JOSE on and tested in UAT; production URL / key / office / IP; <code>backendUrl</code> on HTTPS answers 2xx at once and confirms by Inquiry; scheduled Inquiry job running; auto settlement confirmed; refunds by API enabled and <code>localMakerChecker</code> sent; void/refund choice by step; amount and currency from UATP's own record; no card data or secrets in logs; PCI DSS agreed with 2C2P.</p>
+
+<!-- ============================================================ -->
+<h2 id="open">14. Dummy values and open questions</h2>
+
+<h3>14.1 Dummy values to replace before go-live</h3>
+<table>
+<thead><tr><th>Field</th><th>Dummy now</th><th>Replace with</th></tr></thead>
+<tbody>
+<tr><td><code>airlineData.bookingReference.pnrCode</code></td><td><code>TBD001</code></td><td>The real 6-character PNR. Never a made-up PNR in production: if there's no real PNR, <code>airlineData</code> is left out (2C2P to confirm what UATP sends).</td></tr>
+<tr><td><code>creditCardDetails.cardExpiryMMYY</code></td><td>request month + 4 years</td><td>The card's real expiry</td></tr>
+<tr><td><code>flightSegments[].marketingFlightNo</code></td><td><code>0000</code></td><td>Real flight number (1–4 digits)</td></tr>
+<tr><td><code>passengers[].email</code></td><td><code>passenger1@example.invalid</code></td><td>Real passenger e-mail</td></tr>
+<tr><td><code>billingAddress.*</code></td><td><code>N/A</code>, <code>Bangkok</code>, <code>10110</code>, <code>764</code></td><td>Real billing address</td></tr>
+<tr><td><code>localMakerChecker.maker.username</code></td><td><code>uatp-one-system</code></td><td>Value agreed with 2C2P</td></tr>
+</tbody>
+</table>
+
+<h3>14.2 Questions for the 2C2P PO</h3>
+<ol>
+  <li>Is UATP's office on <b>auto settlement</b>, and what is the daily <b>cut-off time</b> (end of the void window)?</li>
+  <li>Are <b>refunds by API</b> enabled for UATP's company (UAT and production)? Is a refund approver (maker/checker in the Portal) set up, so refunds would stop at <code>RP</code>?</li>
+  <li>Which value should UATP send as <code>localMakerChecker.maker.username</code>?</li>
+  <li><b>PCI DSS:</b> UATP sends full card numbers to <code>/nonUi</code>. What does 2C2P need from UATP before production?</li>
+  <li><b>PNR:</b> what should UATP send in <code>pnrCode</code> for production (the real PNR, or leave <code>airlineData</code> out when there is none)?</li>
+  <li>Which extra fields matter most for 2C2P / the acquirer (passenger details, tickets, <code>userDefined</code> fields)?</li>
+  <li>How is UATP's UAT office set up for test outcomes, so QA can run decline tests (TC-12)?</li>
+  <li>Production: when will 2C2P send the JOSE setup, the production API key / office ID, and allowlist the production IP?</li>
+</ol>
+
+<p class="small" style="margin-top:40px">Based on 2C2P's confirmed PACO v2.0 rules (2026-11/12) and UATP One's profile as of 2026-12-08. Example response values in <code>&lt;…&gt;</code> are illustrative.</p>
+</main>
+</div>
+
+<script>
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+  b.addEventListener('click',function(){
+    var t=pre.querySelector('code')?pre.querySelector('code').innerText:pre.innerText;
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)},function(){});}
+  });
+  pre.appendChild(b);
+});
+function toggleDetails(open){document.querySelectorAll('details').forEach(function(d){d.open=open})}
+function toggleTheme(){
+  var r=document.documentElement,cur=r.getAttribute('data-theme');
+  var dark=cur?cur==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
+  r.setAttribute('data-theme',dark?'light':'dark');
+}
+window.addEventListener('beforeprint',function(){toggleDetails(true)});
+</script>
+</body>
+</html>
