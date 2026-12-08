@@ -1,7 +1,7 @@
 # JOSE: signing and encryption
 
 Source [DZ]: https://devzone.2c2p.com/docs/integration-1
-Required in **production** for every Payment, Void, Settlement, Refund and TransactionList call. In UAT some accounts also accept plain JSON, others require JOSE too (HTTP 415; `authentication.md`). `GET transactionStatus` is never JOSE.
+Required in **production** for every Payment, Void, Settlement, Refund and TransactionList call. In UAT some accounts also accept plain JSON, others require JOSE too (HTTP 415; `authentication.md`). Dev Zone: in production IP allowlisting **and** JOSE are both required; in non-production one of the two can be enough, depending on how the account is set up, which is why some UAT accounts accept plain JSON. [DZ] `GET transactionStatus` is never JOSE.
 
 ## The four keys
 | Key | Owner | Used for |
@@ -12,6 +12,7 @@ Required in **production** for every Payment, Void, Settlement, Refund and Trans
 | PACO **signing** public key | from 2C2P | verify responses & notifications |
 
 - The merchant generates **two RSA 4096** key pairs (signing, encryption). Private keys in **PKCS#8**, public keys in **X.509 (SPKI)**. The public keys go to 2C2P/Portal as **Base64 of the DER SubjectPublicKeyInfo** (the PEM body without the `-----BEGIN/END PUBLIC KEY-----` lines). Keep the private keys secret. [DZ][2C2P confirmed]
+- **Naming on Dev Zone:** PACO's own keys are called "**PGW**'s encryption / signing public key". PGW = the PACO side, i.e. `PACO_ENCRYPTION_PUBLIC_KEY` / `PACO_SIGNING_PUBLIC_KEY`. They are **not** the merchant's keys, and they don't replace them: the merchant still signs with its own signing private key and decrypts with its own encryption private key. [DZ]
 - PACO's public keys are Base64 RSA public keys from 2C2P (UAT / PRD zip files on the Integration page, password from 2C2P). [DZ]
 - Key IDs (`kid`) published on the Integration page: UAT `7664a2ed0dee4879bdfca0e8ce1ac313`, PRD `19f84b5655f04e25a99b09f1ee2fac78`. [DZ]
 
