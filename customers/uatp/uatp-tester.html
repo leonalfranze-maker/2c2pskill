@@ -113,10 +113,9 @@
         <div><label for="ticketNo">Ticket number <span class="pill">1 ticket item</span></label><input id="ticketNo" value="1111111111111"></div>
       </div>
       <div class="row" style="margin-top:10px">
-        <label style="display:flex;gap:6px;align-items:center;margin:0"><input id="sendItems" type="checkbox" style="width:auto"> Send the ticket item (<code>purchaseItemize</code>) <span class="pill dummy">off until 2C2P sets up the routing</span></label>
         <label style="display:flex;gap:6px;align-items:center;margin:0"><input id="sendAirline" type="checkbox" checked style="width:auto"> Send <code>airlineData</code> + <code>billingAddress</code></label>
       </div>
-      <p class="field-hint">One <code>ticket</code> item priced at the full amount (items must add up to the total). <b><code>PC-B050035</code> (no payment routing)?</b> Untick a box and resend to see which part the office's routing doesn't accept, then ask 2C2P to set the routing up for it.</p>
+      <p class="field-hint">Always sent: one <code>purchaseItemize</code> item of type <code>ticket</code>, priced at the full amount (items must add up to the total). Your office's payment routing requires it: without an item you get <code>PC-B050035</code> (no payment routing).</p>
 
       <p class="section-title">Card</p>
       <div class="g3">
@@ -652,7 +651,7 @@ PACO_UAT_PLAIN_JSON=false
         confirmationUrl: $('uConf').value.trim(), failedUrl: $('uFail').value.trim(),
         cancellationUrl: $('uCanc').value.trim(), backendUrl: $('uBack').value.trim(),
       },
-      ...($('sendItems').checked ? { purchaseItemize: [ { purchaseItemType: 'ticket', purchaseItemDescription: `Ticket ${$('ticketNo').value.trim()}`, purchaseItemPrice: { ...total } } ] } : {}),
+      purchaseItemize: [ { purchaseItemType: 'ticket', purchaseItemDescription: `Ticket ${$('ticketNo').value.trim()}`, purchaseItemPrice: { ...total } } ],
       ...($('sendAirline').checked ? { billingAddress: booking.billingAddress, airlineData: booking.airlineData } : {}),
     };
   }
