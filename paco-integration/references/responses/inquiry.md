@@ -52,7 +52,7 @@ One row per payment **plus one row per refund**. A refund row has the same `cont
 | `purchaseItemize`, `refundItems`, `installmentPaymentDetails`, `userDefined1–10` | as needed |
 | `currencyConversionDetails` | `isOfficeFallback: true` with `MCP` = conversion came from your office default, and **all amounts are in your base currency** (`original…` = `null`). Nothing to do. |
 
-**Personal and sensitive data:** `creditCardDetails.cardExpiry` here is the **real card expiry** (not masked): never show or log it. `generalPayerDetails` (names, email, phones) is personal data. `deviceDetails`, `fraudDetails`, `pspResponse`, `pspMid`, `pspName`, `officeName`, `pacoIssuerCode`, `pspAccountNumber`, `pspCardNumber`: internal use, never show customers. `cavvValue` is always `null`.
+**Personal and sensitive data:** treat `creditCardDetails.cardExpiry` as card data: never show or log it. `generalPayerDetails` (names, email, phones) is personal data. `deviceDetails`, `fraudDetails`, `pspResponse`, `pspMid`, `pspName`, `officeName`, `pacoIssuerCode`, `pspAccountNumber`, `pspCardNumber`: internal use, never show customers. `cavvValue` is always `null`.
 
 ## Example explanation (after `npm run try -- inquiry <orderNo>`)
 > ✅ **Result:** found 2 entries. The payment entry (first non-refund step) is `S` / `ST`: **paid and settled**.

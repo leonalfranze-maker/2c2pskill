@@ -32,7 +32,7 @@ All three: the result is directly under `data`. A failure is **HTTP 400** with o
 | `fxRate` | the payment's exchange rate (currency conversion only) | optional | only as the rate the customer accepted at checkout. Never as a fee breakdown. |
 | `pspResponse` | filled only when the acquirer was called right away; `null` when capture runs in the batch | optional | no |
 
-- **Ignore:** `companyId` (2C2P internal), `paymentId` (same as `controllerInternalID`), top-level `paymentStep` (duplicate). Always `null`: `productDescription`, `pspReferenceNo`, `failedReason`.
+- **Ignore:** `companyId` (not needed), `paymentId` (same as `controllerInternalID`), top-level `paymentStep` (duplicate). Always `null`: `productDescription`, `pspReferenceNo`, `failedReason`.
 - `transactionDateTime` here is the **time of this response**, not the payment time.
 
 ## Refund (`POST /Refund/refund`) → HTTP 200 or 202

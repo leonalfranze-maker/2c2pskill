@@ -16,7 +16,7 @@ JOSE in production, plain JSON allowed in UAT (`../authentication.md`). When to 
 | `productDescription` | not used | no | leave out |
 | `issuerApprovalCode` | not used | no | leave out |
 
-**Use one identifier.** `orderNo` is the simplest. If you send both, `paymentId` is the one that's used (`orderNo` isn't checked against it), and if that `paymentId` is wrong the void fails. It doesn't fall back to `orderNo`.
+**Use one identifier.** `orderNo` is the simplest. Don't send both: if you do, `paymentId` is used, and a wrong `paymentId` makes the void fail.
 
 Minimum request:
 ```json
