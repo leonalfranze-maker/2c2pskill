@@ -1,7 +1,7 @@
 # JOSE: signing and encryption
 
 Source [DZ]: https://devzone.2c2p.com/docs/integration-1
-Required in **production** for every Payment, Void, Settlement, Refund and TransactionList call. UAT also accepts plain JSON (`authentication.md`). `GET transactionStatus` is never JOSE.
+Required in **production** for every Payment, Void, Settlement, Refund and TransactionList call. In UAT some accounts also accept plain JSON, others require JOSE too (HTTP 415; `authentication.md`). `GET transactionStatus` is never JOSE.
 
 ## The four keys
 | Key | Owner | Used for |
@@ -56,4 +56,4 @@ Codes and meanings [DZ]. The fix column is practical guidance.
 | `PC-T051908` | no public key is set | merchant public keys not uploaded in the PACO Portal yet |
 | `PC-T115404` | invalid public key | re-upload the merchant public key (X.509), then encrypt with the new key |
 | `PC-T051901` | API authentication failed | signature or `iss` / API key mismatch, expired `exp` (check server clock) |
-| HTTP 415 (PRD) | plain JSON sent to production | switch to JOSE |
+| HTTP 415 | plain JSON sent where JOSE is required (production, or a JOSE-only UAT account) | switch to JOSE |

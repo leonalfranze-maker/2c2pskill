@@ -47,8 +47,8 @@ Blank cells: not stated on the Dev Zone; try `123` and a future date.
 | Redirect back to `http://localhost:…` | yes: browser navigation, `http://` accepted [2C2P confirmed] |
 | Backend notification to `backendUrl` | **no**: PACO can't reach localhost, and it doesn't retry. Use a tunnel (public HTTPS URL), or confirm the result with the Inquiry API |
 
-## Plain JSON in UAT [2C2P confirmed]
-UAT accepts `application/json` (no encryption). Use it for the **first** call to prove credentials, network and fields. Then switch to JOSE and test again before production. Production rejects plain JSON (HTTP 415).
+## Plain JSON in UAT
+Many UAT accounts accept `application/json` (no encryption) [2C2P confirmed]: use it for the **first** call to prove credentials, network and fields. **Some UAT accounts require JOSE and answer HTTP 415** to plain JSON (seen in UAT, Dec 2026): then test with JOSE from the start. Either way, test with JOSE before production. Production rejects plain JSON (HTTP 415).
 
 ## Definition of done for a UAT test
 1. `/prePaymentUi` returns a `paymentPageURL`.

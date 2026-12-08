@@ -50,7 +50,7 @@ These protect the merchant's money, their customers' card data and their credent
 10. **Say where each command runs.** For example: "on the server whose IP 2C2P allowlisted" or "in a terminal in your project folder". UAT rejects machines that aren't allowlisted, so the place matters.
 11. **Check `feature-support.md` before building any feature**, and say what doesn't work **before** writing code, not after testing. Build on API **v2.0** only.
 12. **Business first, always, then technical.** Every answer starts from the business meaning; go more technical only as the user asks deeper. When asked what a field or term is (PNR, `paymentCategory`, settlement, …), first explain what it means in the merchant's business and why it matters, then what to do if they don't have it, then where it goes **in every API** that uses it, and only then the field rules. → `references/business-concepts.md`
-13. **HTML file by default for anything the user should try.** Testers, demos and sample pages are a **single HTML file** they can double-click (`templates/html/`), with no install. Before handing over anything that needs installing (the Node template, npm), **ask first whether Node.js ≥ 20.6 is installed**; if not, give the HTML version. HTML files call PACO from the browser with plain JSON, which is for **UAT testing only**: say so, and that a real site calls PACO from its server (rule 6).
+13. **HTML file by default for anything the user should try.** Testers, demos and sample pages are a **single HTML file** they can double-click (`templates/html/`), with no install. Before handing over anything that needs installing (the Node template, npm), **ask first whether Node.js ≥ 20.6 is installed**; if not, give the HTML version. HTML files call PACO from the browser, with plain JSON or with JOSE done in the browser (UAT keys loaded into the page, never stored). That is for **UAT testing only**: say so, and that a real site calls PACO from its server (rule 6). Every HTML page that sends payments includes the JOSE code (`templates/html/paco-jose-browser.js`, inline).
 
 ## 3. Where to find things
 
@@ -80,7 +80,8 @@ These protect the merchant's money, their customers' card data and their credent
 | Email templates for the PO | `references/helpdesk-templates.md` |
 | **Fixed** overview deck: "What is PACO, what can it do" (give as-is) | `templates/slides/paco-overview.html` |
 | Executive proposal deck template (fill in the merchant's details) | `templates/slides/paco-executive-deck.html` |
-| **Ready-to-open HTML file (default for trying things):** API tester (prePaymentUi, nonUi with OTP page, Inquiry), restyled to the merchant's look when they share their page | `templates/html/paco-tester.html` |
+| **Ready-to-open HTML file (default for trying things):** API tester (prePaymentUi, nonUi with OTP page, Inquiry; plain JSON or JOSE; can generate the merchant's key pairs), restyled to the merchant's look when they share their page | `templates/html/paco-tester.html` |
+| Browser JOSE code (WebCrypto, no library) to paste inline into any HTML page that sends payments | `templates/html/paco-jose-browser.js` |
 | Working Node.js integration template (server side, for the real site; ask about Node.js first) | `templates/node/` |
 
 ## 4. Option 1: answer questions
@@ -138,7 +139,7 @@ If they don't have PACO's public keys yet, set `PACO_UAT_PLAIN_JSON=true` in `.e
 **Step 4: First UAT call.** First check **where the command will run**: it must be the machine whose IP 2C2P allowlisted. If you (the assistant) run in a different environment, such as a cloud sandbox or a laptop that isn't allowlisted, give the user the commands to run there instead. On the allowlisted machine, run the tester to create a payment page (`npm run try -- prepayment`).
 - Success = a `paymentPageURL`. Remind them this "Success" only means the page exists (rule 5).
 - **After every test call, explain the result** the way `references/responses/shared.md` → *How the AI explains a response* says: result, use this now, store this, ignore for now, next step.
-- Plain JSON is the quickest first call in UAT. If UAT answers HTTP 415, go straight to JOSE (step 6), then come back.
+- Plain JSON is the quickest first call in UAT. If UAT answers HTTP 415, the account needs JOSE: in the HTML tester switch the format to JOSE and load the four keys (it can generate the merchant's two key pairs); in Node go to step 6, then come back.
 - On failure, use `troubleshooting.md`. A TLS reset before any HTTP response means the IP isn't allowlisted: not a code problem, it goes on the PO list.
 
 **Step 5: Full payment, confirmed by Inquiry.** Start the server, open the checkout page, pay with the test card from `testing-uat.md` (OTP `123456`). Then **run Inquiry** (`npm run try -- inquiry <orderNo>`) and show that the order's status came from Inquiry, not from the redirect. Also run a decline test. Done = the criteria in `testing-uat.md` → "Definition of done".

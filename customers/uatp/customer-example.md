@@ -27,10 +27,11 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | Refunds by API | **enabled** (off by default) | every refund fails with `PC-B050096` |
 | Refund maker | a `localMakerChecker.maker.username` value (UATP's system name) | `PC-B050039` |
 | Cards | Visa and Mastercard enabled | `PC-B051402` |
+| JOSE in UAT (plain JSON gets HTTP 415) | UATP's signing + encryption public keys uploaded in the **UAT** PACO Portal | `PC-T051908` (no public key set) |
 
 ## Connection
 - Base URL: UAT `https://core.demo-paco.2c2p.com/api/2.0`, production `https://core.paco.2c2p.com/api/2.0` (2C2P confirms at onboarding).
-- Header `apiKey` from `credentials.env`. Production: **JOSE** on every call with a body (`Content-Type: application/jose`, `Accept: application/jose`). UAT: plain JSON may be used for the very first test.
+- Header `apiKey` from `credentials.env`. Production: **JOSE** on every call with a body (`Content-Type: application/jose`, `Accept: application/jose`). **UAT needs JOSE too**: plain JSON got HTTP 415 on UATP's UAT account (2026-12-08). Before the first test: UATP's two public keys uploaded to the UAT PACO Portal, and PACO's UAT public keys + key ID in `credentials.env` (`PACO_UAT_PLAIN_JSON=false`).
 - Call from UATP's server whose IP 2C2P allowlisted.
 - `requestMessageID`: a new UUID for every request, retries included. `requestDateTime`: current UTC time with `Z`.
 

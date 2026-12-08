@@ -13,7 +13,7 @@ Codes and meanings are from the Dev Zone. The **Action / Usual fix** columns are
 ## HTTP errors
 | Symptom | Cause | Action |
 |---|---|---|
-| HTTP 415 in production (no body) | sent `application/json` | use JOSE (`application/jose`) |
+| HTTP 415 (no body, or a short `Unsupported Media Type` JSON) | sent `application/json` where JOSE is required: production, or a UAT account set up for JOSE only | use JOSE (`application/jose`). In the HTML tester: Message format → JOSE, load the four keys |
 | HTTP 403 with no body | wrong API version in the URL | use `/api/2.0/...` |
 | `/nonUi` HTTP 202 with an error code | the card was declined / payment failed (not a server problem) | read `responseCode` and `failedReason` (`responses/shared.md`) |
 | `PC-B050088` invalid or missing API key · `PC-B050101` company is unavailable | `apiKey` header missing or wrong | check `.env` with `doctor`. The header name is exactly `apiKey`. |

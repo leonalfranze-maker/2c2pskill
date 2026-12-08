@@ -18,14 +18,14 @@ Never put any of these values in source code, in this skill, or in chat.
 - The Integration page also mentions a `token` header and BASIC HTTP auth. **Neither is used by the Payment API.** `token` and the API key are the same value. Don't send extra headers.
 - A missing or wrong `apiKey` gets the request rejected.
 
-## Body format: JOSE in PRD, JSON or JOSE in UAT *(2C2P confirmed)*
+## Body format: JOSE in PRD; in UAT it depends on the account
 | Env | `application/json` (plain) | `application/jose` (signed + encrypted) |
 |---|---|---|
-| UAT | accepted | accepted |
+| UAT | accepted for **some** accounts; others answer **HTTP 415** (seen in UAT, Dec 2026) | accepted |
 | PRD | **rejected, HTTP 415** | **required** |
 
 How to use this:
-1. First UAT call: plain JSON is OK. It proves the API key, `officeId`, network access and request fields **without** any keys.
+1. First UAT call: try plain JSON. If it works, it proves the API key, `officeId`, network access and request fields **without** any keys. **HTTP 415 = this account needs JOSE in UAT too**: go straight to JOSE (the HTML tester does JOSE in the browser: load the four keys).
 2. Then switch to JOSE in UAT and pass the full test again.
 3. Only JOSE goes to production. Generated code must refuse plain JSON when `PACO_ENV=PRD`.
 
@@ -39,6 +39,6 @@ How to use this:
 | What you see | Likely cause |
 |---|---|
 | TLS handshake reset, no HTTP status | source IP not allowlisted (UAT) |
-| HTTP 415 in PRD | sent `application/json`. PRD needs `application/jose` |
+| HTTP 415 | sent `application/json` where JOSE is required: always in PRD, and in UAT for accounts set up for JOSE only |
 | Rejected / "Access Denied" style error | `apiKey` header missing or wrong |
 | `application/json` error response to a JOSE request | PACO couldn't decrypt/verify: check keys, `kid`, algorithms |

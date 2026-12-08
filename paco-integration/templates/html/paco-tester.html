@@ -6,8 +6,9 @@
 <title>PACO API Tester</title>
 <!--
   PACO API Tester: one file, open it in a browser. No server, no install.
-  Calls /prePaymentUi or /nonUi with PLAIN JSON (UAT only; production requires JOSE).
-  Credentials are typed in or loaded from your .env file. They are NOT stored in this file.
+  Calls /prePaymentUi or /nonUi in UAT, as plain JSON or JOSE (signed + encrypted, done in the browser with WebCrypto).
+  Some UAT accounts accept plain JSON; others need JOSE (HTTP 415 = use JOSE). Production always needs JOSE, from your server.
+  Credentials and keys are typed in or loaded from files. They are NOT stored in this file; private keys are never stored.
   Sources: https://devzone.2c2p.com/reference/payviapaymentpage · https://devzone.2c2p.com/reference/pay
 -->
 <style>
@@ -57,12 +58,15 @@
   label { min-height:20px; line-height:20px; }
   .pill { display:inline-block; font-size:11px; line-height:16px; padding:0 8px; border-radius:999px; background:var(--code); color:var(--muted); border:1px solid var(--line); margin-left:6px; font-weight:500; }
   .hidden { display:none; }
+  .keys { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; } @media (max-width:640px) { .keys { grid-template-columns:1fr; } }
+  .keys textarea { min-height:70px; } .keyhead { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .keyhead label { margin:0; } .keyhead .small { padding:2px 8px; font-size:12px; }
 </style>
 </head>
 <body>
 <main>
   <h1>PACO API Tester</h1>
-  <p class="sub">Fire <b>/prePaymentUi</b> or <b>/nonUi</b> against the UAT sandbox with plain JSON, then check the real status with <b>Inquiry</b>. Credentials stay in this browser only.</p>
+  <p class="sub">Fire <b>/prePaymentUi</b> or <b>/nonUi</b> against the UAT sandbox (plain JSON or JOSE), then check the real status with <b>Inquiry</b>. Credentials stay in this browser only.</p>
 
   <section class="card">
     <h2>1 · Connection
@@ -81,7 +85,31 @@
     </div>
     <div class="row"><label style="display:flex;gap:6px;align-items:center;margin:0"><input id="remember" type="checkbox" style="width:auto"> Remember on this browser</label>
       <button class="small" id="forget" type="button">Forget</button>
-      <span class="hint">Plain JSON works in UAT only. Production needs JOSE (use the Node backend).</span></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="fmt">Message format</label>
+        <select id="fmt"><option value="json">Plain JSON (UAT, if your account allows it)</option><option value="jose">JOSE: signed + encrypted</option></select></div>
+      <div style="grid-column:span 2"><p class="field-hint" style="margin-top:26px">HTTP 415 with plain JSON = your account needs JOSE. Production always needs JOSE, sent from your server.</p></div>
+    </div>
+    <details class="adv" id="joseBox"><summary>JOSE keys (needed for the JOSE format)</summary>
+      <p class="field-hint">Your two private keys stay in this browser tab only (never stored, never sent). Use <b>UAT keys</b> here, never production keys. PEM or Base64; PKCS#8 or PKCS#1; PACO's keys may also be certificates.</p>
+      <div class="grid" style="margin-top:8px"><div><label for="kid">PACO key ID (kid)</label><input id="kid" autocomplete="off"></div></div>
+      <div class="keys">
+        <div><div class="keyhead"><label for="kPacoEnc">PACO encryption public key</label><button class="small" type="button" data-load="kPacoEnc">Load file</button></div><textarea id="kPacoEnc" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
+        <div><div class="keyhead"><label for="kPacoSig">PACO signing public key</label><button class="small" type="button" data-load="kPacoSig">Load file</button></div><textarea id="kPacoSig" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
+        <div><div class="keyhead"><label for="kMerSig">Your signing private key</label><button class="small" type="button" data-load="kMerSig">Load file</button></div><textarea id="kMerSig" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
+        <div><div class="keyhead"><label for="kMerEnc">Your encryption private key</label><button class="small" type="button" data-load="kMerEnc">Load file</button></div><textarea id="kMerEnc" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
+      </div>
+      <input id="keyFile" type="file" class="hidden">
+      <div class="row"><button class="small" id="checkKeys" type="button">Check keys</button>
+        <button class="small" id="genKeys" type="button">No keys yet? Generate my 2 key pairs</button>
+        <span class="hint" id="keyStatus"></span></div>
+      <div id="genOut" class="hidden">
+        <p class="field-hint"><b>Upload these two public keys to the PACO Portal</b> (UAT), then wait until 2C2P confirms. The private keys were filled in above and downloaded as files: keep them safe.</p>
+        <label for="genSigPub">Your signing public key (Base64)</label><textarea id="genSigPub" readonly></textarea>
+        <label for="genEncPub" style="margin-top:8px">Your encryption public key (Base64)</label><textarea id="genEncPub" readonly></textarea>
+      </div>
+    </details>
   </section>
 
   <section class="card">
@@ -162,9 +190,167 @@
 </main>
 
 <script>
+// PACO JOSE for the browser (WebCrypto only, no library, no network).
+// Same scheme as templates/node/paco/jose.js:
+//   request  = JWE( JWS( { request: <body> } ) )
+//     JWS: PS256, merchant signing private key, claims iss=apiKey, aud="PacoAudience", iat/nbf/exp(+5 min)/jti
+//     JWE: RSA-OAEP (SHA-1) + A128CBC-HS256, PACO encryption public key, header kid = PACO key id
+//   response = decrypt with merchant encryption private key, verify PS256 with PACO signing public key,
+//              iss="PacoIssuer", aud=apiKey, body in the `response` claim.
+// Keys: PEM or bare Base64; SPKI / PKCS#1 / X.509 certificate for public keys, PKCS#8 / PKCS#1 for private keys.
+// This file is pasted inline into the HTML testers (one file, double-click). UAT keys only.
+const PacoJose = (() => {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64ToBytes = (b64) => Uint8Array.from(atob(b64.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const bytesToB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64url = (u8) => bytesToB64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64urlToBytes = (s) => b64ToBytes(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const b64urlJson = (o) => b64url(enc.encode(JSON.stringify(o)));
+  const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+
+  // ---- minimal DER ----
+  function readTlv(u8, pos) {
+    const tag = u8[pos]; let len = u8[pos + 1], hdr = 2;
+    if (len & 0x80) { const n = len & 0x7f; len = 0; for (let i = 0; i < n; i++) len = len * 256 + u8[pos + 2 + i]; hdr = 2 + n; }
+    return { tag, start: pos, hdr, len, end: pos + hdr + len, body: u8.subarray(pos + hdr, pos + hdr + len) };
+  }
+  const children = (tlv) => { const out = []; let p = 0; while (p < tlv.body.length) { const c = readTlv(tlv.body, p); out.push(c); p = c.end; } return out; };
+  const derLen = (n) => { if (n < 128) return [n]; const b = []; while (n) { b.unshift(n & 0xff); n >>= 8; } return [0x80 | b.length, ...b]; };
+  const der = (tag, body) => concat(new Uint8Array([tag, ...derLen(body.length)]), body);
+  const RSA_ALG_ID = new Uint8Array([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+
+  function parseKey(text) {
+    const t = String(text || '').trim().replace(/\\n/g, '\n');
+    if (!t) throw new Error('empty');
+    const m = t.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+    return { label: m ? m[1] : '', der: b64ToBytes(m ? m[2] : t) };
+  }
+  // -> SPKI bytes
+  function toSpki(text) {
+    const { label, der: d } = parseKey(text);
+    const top = readTlv(d, 0), kids = children(top);
+    if (label === 'CERTIFICATE' || (kids[0]?.tag === 0x30 && children(kids[0])[0]?.tag === 0xa0)) { // X.509: tbs -> subjectPublicKeyInfo
+      const tbs = children(kids[0]); const i = tbs[0].tag === 0xa0 ? 6 : 5;
+      return der(tbs[i].tag, tbs[i].body);
+    }
+    if (label === 'RSA PUBLIC KEY' || (kids.length === 2 && kids[0].tag === 0x02)) // PKCS#1 -> SPKI
+      return der(0x30, concat(RSA_ALG_ID, der(0x03, concat(new Uint8Array([0]), d))));
+    return d; // already SPKI
+  }
+  // -> PKCS#8 bytes
+  function toPkcs8(text) {
+    const { label, der: d } = parseKey(text);
+    if (label === 'ENCRYPTED PRIVATE KEY') throw new Error('password-protected key: export it without a password (PKCS#8)');
+    const kids = children(readTlv(d, 0));
+    if (label === 'RSA PRIVATE KEY' || (kids.length >= 9 && kids[1].tag === 0x02)) // PKCS#1 -> PKCS#8
+      return der(0x30, concat(new Uint8Array([0x02, 0x01, 0x00]), RSA_ALG_ID, der(0x04, d)));
+    return d;
+  }
+
+  const PSS = { name: 'RSA-PSS', hash: 'SHA-256' };
+  const OAEP = { name: 'RSA-OAEP', hash: 'SHA-1' }; // JWA "RSA-OAEP" = SHA-1 / MGF1-SHA-1
+  async function importKeys(k) {
+    const imp = async (what, fn) => { try { return await fn(); } catch (e) { throw new Error(`${what}: ${e.message || 'not a valid RSA key'}`); } };
+    return {
+      merchantSigningPrivate: await imp('Your signing private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantSigningPrivateKey), PSS, false, ['sign'])),
+      merchantEncryptionPrivate: await imp('Your encryption private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantEncryptionPrivateKey), OAEP, false, ['decrypt'])),
+      pacoEncryptionPublic: await imp('PACO encryption public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoEncryptionPublicKey), OAEP, false, ['encrypt'])),
+      pacoSigningPublic: await imp('PACO signing public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoSigningPublicKey), PSS, false, ['verify'])),
+    };
+  }
+
+  // A128CBC-HS256 (RFC 7518 5.2.3): 32-byte key = 16 MAC + 16 AES
+  async function cbcHs256(cek, iv, aad, data, decrypt, tag) {
+    const macKey = await crypto.subtle.importKey('raw', cek.slice(0, 16), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const aesKey = await crypto.subtle.importKey('raw', cek.slice(16), 'AES-CBC', false, [decrypt ? 'decrypt' : 'encrypt']);
+    const al = new Uint8Array(8); new DataView(al.buffer).setUint32(4, aad.length * 8);
+    const mac = async (ct) => new Uint8Array(await crypto.subtle.sign('HMAC', macKey, concat(aad, iv, ct, al))).slice(0, 16);
+    if (!decrypt) { const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, aesKey, data)); return { ct, tag: await mac(ct) }; }
+    const want = await mac(data); if (want.length !== tag.length || want.some((b, i) => b !== tag[i])) throw new Error('JWE authentication tag mismatch');
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, aesKey, data));
+  }
+
+  async function encryptRequest(body, { keys, apiKey, kid }) {
+    const now = Math.floor(Date.now() / 1000);
+    const head = b64urlJson({ alg: 'PS256', typ: 'JWT' });
+    const claims = b64urlJson({ request: body, iss: apiKey, aud: 'PacoAudience', iat: now, nbf: now, exp: now + 300, jti: crypto.randomUUID() });
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'RSA-PSS', saltLength: 32 }, keys.merchantSigningPrivate, enc.encode(`${head}.${claims}`)));
+    const jws = `${head}.${claims}.${b64url(sig)}`;
+    const prot = b64urlJson({ alg: 'RSA-OAEP', enc: 'A128CBC-HS256', kid, typ: 'JWT', cty: 'JWT' });
+    const cek = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(16));
+    const ek = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, keys.pacoEncryptionPublic, cek));
+    const { ct, tag } = await cbcHs256(cek, iv, enc.encode(prot), enc.encode(jws), false);
+    return [prot, b64url(ek), b64url(iv), b64url(ct), b64url(tag)].join('.');
+  }
+
+  const isCompactJwe = (t) => /^[\w-]+\.[\w-]+\.[\w-]+\.[\w-]+\.[\w-]+$/.test(String(t || '').trim());
+
+  async function decryptResponse(text, { keys, apiKey }) {
+    const [prot, ek, iv, ct, tag] = String(text).trim().split('.');
+    const header = JSON.parse(dec.decode(b64urlToBytes(prot)));
+    if (header.alg !== 'RSA-OAEP' || header.enc !== 'A128CBC-HS256') throw new Error(`Unexpected JWE algorithms ${header.alg} / ${header.enc}`);
+    let cek;
+    try { cek = new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, keys.merchantEncryptionPrivate, b64urlToBytes(ek))); }
+    catch { throw new Error('Could not decrypt the response with YOUR encryption private key. Is the matching public key the one registered in the PACO Portal?'); }
+    const jws = dec.decode(await cbcHs256(cek, b64urlToBytes(iv), enc.encode(prot), b64urlToBytes(ct), true, b64urlToBytes(tag)));
+    const [h, p, s] = jws.split('.');
+    const jh = JSON.parse(dec.decode(b64urlToBytes(h)));
+    if (jh.alg !== 'PS256') throw new Error(`Unexpected signature algorithm ${jh.alg}`);
+    const ok = await crypto.subtle.verify({ name: 'RSA-PSS', saltLength: 32 }, keys.pacoSigningPublic, b64urlToBytes(s), enc.encode(`${h}.${p}`));
+    if (!ok) throw new Error('Signature check failed: the response is not signed by the PACO signing key you loaded.');
+    const claims = JSON.parse(dec.decode(b64urlToBytes(p)));
+    const warn = [];
+    if (claims.iss !== 'PacoIssuer') warn.push(`iss is "${claims.iss}"`);
+    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!aud.includes(apiKey)) warn.push('aud is not your API key');
+    return { body: claims.response ?? claims, warnings: warn };
+  }
+
+  // Two RSA-4096 pairs for a new merchant: private keys PKCS#8 PEM (keep), public keys Base64 SPKI (upload to the PACO Portal)
+  async function generateKeyPair() {
+    const kp = await crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const priv = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+    const pub = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+    const pem = (label, u8) => `-----BEGIN ${label}-----\n${bytesToB64(u8).match(/.{1,64}/g).join('\n')}\n-----END ${label}-----\n`;
+    return { privatePem: pem('PRIVATE KEY', priv), publicPem: pem('PUBLIC KEY', pub), publicBase64: bytesToB64(pub) };
+  }
+
+  return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: '7664a2ed0dee4879bdfca0e8ce1ac313' };
+})();
+</script>
+<script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const STORE = 'paco-tester';
+  $('kid').value = PacoJose.UAT_KID;
+  const jose = () => $('fmt').value === 'jose';
+  let lastJose = null; // { keys, apiKey } to decrypt a pasted JOSE response
+  async function joseKeys() {
+    const k = { pacoEncryptionPublicKey: $('kPacoEnc').value, pacoSigningPublicKey: $('kPacoSig').value, merchantSigningPrivateKey: $('kMerSig').value, merchantEncryptionPrivateKey: $('kMerEnc').value };
+    const missing = [['kPacoEnc', 'PACO encryption public key'], ['kPacoSig', 'PACO signing public key'], ['kMerSig', 'your signing private key'], ['kMerEnc', 'your encryption private key']].filter(([id]) => !$(id).value.trim()).map(([, n]) => n);
+    if (missing.length) { $('joseBox').open = true; throw new Error(`JOSE needs all four keys. Missing: ${missing.join(', ')}.`); }
+    if (!/^[0-9a-f]{32}$/i.test($('kid').value.trim())) throw new Error('PACO key ID (kid) must be 32 hexadecimal characters.');
+    return PacoJose.importKeys(k);
+  }
+  document.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => { $('keyFile').dataset.target = b.dataset.load; $('keyFile').click(); }));
+  $('keyFile').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) $(e.target.dataset.target).value = (await f.text()).trim(); e.target.value = ''; });
+  $('checkKeys').addEventListener('click', async () => {
+    try { await joseKeys(); $('keyStatus').textContent = 'All four keys read ✓ (whether PACO accepts them shows on the first call)'; }
+    catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
+  });
+  $('genKeys').addEventListener('click', async () => {
+    if (($('kMerSig').value.trim() || $('kMerEnc').value.trim()) && !confirm('Replace the private keys already filled in?')) return;
+    $('keyStatus').textContent = 'Generating two RSA-4096 key pairs… (a few seconds)';
+    try {
+      const sig = await PacoJose.generateKeyPair(), encp = await PacoJose.generateKeyPair();
+      $('kMerSig').value = sig.privatePem.trim(); $('kMerEnc').value = encp.privatePem.trim();
+      $('genSigPub').value = sig.publicBase64; $('genEncPub').value = encp.publicBase64; $('genOut').classList.remove('hidden');
+      for (const [name, text] of [['merchant-signing-private.pem', sig.privatePem], ['merchant-encryption-private.pem', encp.privatePem], ['merchant-signing-public.pem', sig.publicPem], ['merchant-encryption-public.pem', encp.publicPem]]) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      }
+      $('keyStatus').textContent = 'Done ✓ Upload the two public keys to the PACO Portal.';
+    } catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
+  });
   let api = 'prePaymentUi';
   let lastReq = null; // { url, key, json }
   let lastChallenge = null;
@@ -210,6 +396,12 @@
     if (env.PACO_API_KEY) $('apiKey').value = env.PACO_API_KEY;
     if (env.PACO_OFFICE_ID) $('officeId').value = env.PACO_OFFICE_ID;
     if (env.PACO_CURRENCY) $('currency').value = env.PACO_CURRENCY;
+    if (env.PACO_KEY_ID) $('kid').value = env.PACO_KEY_ID;
+    if (env.PACO_ENCRYPTION_PUBLIC_KEY) $('kPacoEnc').value = env.PACO_ENCRYPTION_PUBLIC_KEY;
+    if (env.PACO_SIGNING_PUBLIC_KEY) $('kPacoSig').value = env.PACO_SIGNING_PUBLIC_KEY;
+    if (env.MERCHANT_SIGNING_PRIVATE_KEY) $('kMerSig').value = env.MERCHANT_SIGNING_PRIVATE_KEY;
+    if (env.MERCHANT_ENCRYPTION_PRIVATE_KEY) $('kMerEnc').value = env.MERCHANT_ENCRYPTION_PRIVATE_KEY;
+    if (/^(false|0|no)$/i.test(env.PACO_UAT_PLAIN_JSON || '')) $('fmt').value = 'jose';
     e.target.value = '';
     showOut(); banner('ok', `Loaded ${esc(f.name)}: ${env.PACO_API_KEY ? 'API key ✓' : 'API key missing'} · ${env.PACO_OFFICE_ID ? 'Office ID ✓' : 'Office ID missing'}`);
   });
@@ -289,7 +481,14 @@
   const maskCard = (b) => b.creditCardDetails ? { ...b, creditCardDetails: { ...b.creditCardDetails, cardNumber: b.creditCardDetails.cardNumber.replace(/^(\d{6})\d+(\d{4})$/, '$1******$2'), cvvCode: '***' } } : b;
   const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;   // bash single-quote
   const psq = (s) => `'${String(s).replace(/'/g, "''")}'`;          // PowerShell single-quote
-  function command(kind, { url, key, json }) {
+  function command(kind, { url, key, json, jwe }) {
+    if (jwe) { // JOSE: the body is the encrypted request (valid for 5 minutes)
+      return kind === 'bash'
+        ? `curl -sS -X POST ${shq(url)} \\\n  -H 'Content-Type: application/jose' -H 'Accept: application/jose' \\\n  -H ${shq('apiKey: ' + key)} \\\n  -d ${shq(jwe)}; echo`
+        : `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'\n`
+          + `try { (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ${psq(url)} -ContentType 'application/jose' -Headers @{ apiKey = ${psq(key)}; Accept = 'application/jose' } -Body ${psq(jwe)}).Content }\n`
+          + `catch { if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message } else { 'NETWORK ERROR: ' + $_.Exception.Message } }`;
+    }
     if (json == null) { // GET (inquiry)
       return kind === 'bash'
         ? `curl -sS ${shq(url)} -H 'Accept: application/json' -H ${shq('apiKey: ' + key)}; echo`
@@ -352,6 +551,8 @@
       const st = result.paymentStatusInfo?.paymentStatus;
       const names = { A: 'Approved', S: 'Settled', V: 'Voided', F: 'Rejected', P: 'Pending', C: 'Cancelled', E: 'Expired' };
       banner(st === 'A' || st === 'S' ? 'ok' : 'warn', `<b>Payment status: ${esc(st)} ${esc(names[st] || '')}</b> · order ${esc(result.orderNo)}${code ? '<br>' + code : ''}${result.failedReason ? '<br>' + esc(result.failedReason) : ''}<br><small>⚠️ First report only. Confirm with the Inquiry API before fulfilling an order.</small>`);
+    } else if (httpStatus === 415) {
+      banner('err', `<b>✗ HTTP 415: this account doesn't accept ${jose() ? 'this format' : 'plain JSON'}.</b><br>${jose() ? 'Check Content-Type / Accept are application/jose (the terminal command sets them).' : 'Switch <b>Message format</b> to <b>JOSE</b>, fill in the four keys under <b>JOSE keys</b>, and send again.'}`);
     } else {
       banner('err', `<b>✗ PACO did not return a link or a result</b>${code ? '<br>' + code : ''}<br>See the response below.`);
     }
@@ -364,7 +565,7 @@
     const key = $('apiKey').value.trim();
     try {
       if (!key) throw new Error('Fill in the API key first (or load your .env file).');
-      if (/core\.paco\.2c2p\.com/.test(baseUrl()) && api !== 'inquiry') throw new Error('Production rejects plain JSON. Use the Node backend with JOSE for production.');
+      if (/core\.paco\.2c2p\.com/.test(baseUrl()) && api !== 'inquiry') throw new Error('This page is for UAT only. Production calls go from your server (with JOSE), never from a browser.');
       if (api === 'inquiry') {
         const orderNo = $('inqOrder').value.trim();
         if (!orderNo) throw new Error('Enter an orderNo.');
@@ -377,24 +578,28 @@
         $('orderNo').value = genOrderNo();   // fresh one for the next payment (edit it to retry with the same number)
       }
       if (!/^https:\/\//.test(url)) throw new Error('Base URL must start with https://');
+      lastJose = null;
+      if (body && jose()) { const keys = await joseKeys(); lastJose = { keys, apiKey: key, jwe: await PacoJose.encryptRequest(body, { keys, apiKey: key, kid: $('kid').value.trim() }) }; }
     } catch (e) { banner('err', esc(e.message)); $('resView').textContent = '(not sent)'; return; }
 
     if ($('remember').checked) store.set({ baseUrl: baseUrl(), apiKey: key, officeId: $('officeId').value.trim() });
     $('reqView').textContent = body
-      ? `POST ${url}\nContent-Type: application/json\napiKey: ••••${key.slice(-4)}\n\n${JSON.stringify(maskCard(body), null, 2)}`
+      ? (lastJose
+        ? `POST ${url}\nContent-Type: application/jose\nAccept: application/jose\napiKey: ••••${key.slice(-4)}\n\nBody: JWE, ${lastJose.jwe.length} characters (signed PS256, encrypted RSA-OAEP / A128CBC-HS256, kid ${$('kid').value.trim()}).\nWhat's inside, before encryption:\n${JSON.stringify(maskCard(body), null, 2)}`
+        : `POST ${url}\nContent-Type: application/json\napiKey: ••••${key.slice(-4)}\n\n${JSON.stringify(maskCard(body), null, 2)}`)
       : `GET ${url}\napiKey: ••••${key.slice(-4)}`;
-    lastReq = { url, key, json: body ? JSON.stringify(body) : null };
+    lastReq = { url, key, json: body ? JSON.stringify(body) : null, jwe: lastJose?.jwe };
     renderCommand();
     $('probe').href = baseUrl() + '/';
 
     $('fire').disabled = true; banner('warn', 'Sending…');
     try {
-      const res = body
-        ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', apiKey: key }, body: JSON.stringify(body) })
-        : await fetch(url, { headers: { Accept: 'application/json', apiKey: key } });
-      const text = await res.text();
-      let data; try { data = JSON.parse(text); } catch { data = text; }
-      interpret(res.status, data);
+      const res = !body
+        ? await fetch(url, { headers: { Accept: 'application/json', apiKey: key } })
+        : lastJose
+          ? await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/jose', Accept: 'application/jose', apiKey: key }, body: lastJose.jwe })
+          : await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', apiKey: key }, body: JSON.stringify(body) });
+      await readAndShow(res.status, await res.text());
     } catch (e) {
       // fetch() hides the reason: CORS block, IP not allowlisted, DNS, VPN… all look the same here.
       banner('err', `<b>✗ The browser could not complete the call.</b><br>Either PACO doesn't accept calls from a browser (CORS), or this computer can't reach UAT (IP not allowlisted / VPN off). Use the terminal command below. It shows which one it is.`);
@@ -403,13 +608,29 @@
     } finally { $('fire').disabled = false; }
   });
 
+  // JOSE responses are decrypted and their signature checked; PACO answers errors it can't process as plain JSON.
+  async function readAndShow(httpStatus, text) {
+    if (PacoJose.isCompactJwe(text)) {
+      if (!lastJose) { banner('err', 'This response is JOSE. Switch Message format to JOSE, fill in the keys, and send again.'); $('resView').textContent = text; return; }
+      try {
+        const { body, warnings } = await PacoJose.decryptResponse(text, lastJose);
+        interpret(httpStatus, body);
+        $('resView').textContent = `(JOSE response: decrypted ✓ · PACO signature ✓${warnings.length ? ' · ⚠ ' + warnings.join(', ') : ''})\n` + $('resView').textContent;
+      } catch (e) { banner('err', `<b>✗ Could not read the JOSE response.</b><br>${esc(e.message)}`); $('resView').textContent = (httpStatus ? `HTTP ${httpStatus}\n` : '') + text; }
+      return;
+    }
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    interpret(httpStatus, data);
+  }
+
   $('copyCurl').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(command($('shell').value, lastReq)); $('copyCurl').textContent = 'Copied ✓ (includes your API key)'; }
     catch { $('copyCurl').textContent = 'Copy failed: select the text manually'; }
     setTimeout(() => ($('copyCurl').textContent = 'Copy command'), 2500);
   });
-  $('readPasted').addEventListener('click', () => {
+  $('readPasted').addEventListener('click', async () => {
     const t = $('pasted').value.trim();
+    if (PacoJose.isCompactJwe(t)) { readAndShow(null, t); return; }
     try { interpret(null, JSON.parse(t)); }
     catch {
       const net = /NETWORK ERROR|reset|forcibly closed|connection was closed|could not be resolved|timed out|Recv failure/i.test(t);

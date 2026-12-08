@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UATP One PACO Tester (UAT)</title>
+<!--
+  UATP One · PACO UAT tester. One file: double-click to open. No server, no Node.js, no install.
+  Based on the skill's templates/html/paco-tester.html, set up for UATP One's flow:
+  /Payment/nonUi (server-to-server airline card payment, no 3DS, no CVV) + Inquiry + Void + Refund.
+
+  !! This file contains your UAT API key and office ID (filled in from customer/credentials.env).
+  !! It is a *.local.html file: do NOT share it, commit it, upload it or attach it to an email/ticket.
+
+  Plain JSON = UAT testing only. Production requires JOSE, sent from your server (never from a browser).
+  The real integration calls PACO from UATP's allowlisted server, not from a browser page like this one.
+  PCI DSS (developer note): /nonUi sends full card numbers. Use only the public UAT test cards here.
+  Never put a real card in UAT, and never log or store card numbers or CVV.
+-->
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1b1f24; --muted:#5f6b76; --line:#e2e5e9; --accent:#0b6bcb; --accent-ink:#fff;
+          --ok:#127a3b; --ok-bg:#e8f6ee; --err:#b42318; --err-bg:#fdecea; --warn:#8a5a00; --warn-bg:#fff6e0; --code:#f2f4f7; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1a1f25; --ink:#e7eaee; --muted:#9aa4ae; --line:#2b323a; --accent:#4c9bf0; --accent-ink:#0b1017;
+          --ok:#5fd08e; --ok-bg:#12291c; --err:#ff8a80; --err-bg:#2d1513; --warn:#f4c46a; --warn-bg:#2b2311; --code:#14181d; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; min-height:20px; line-height:20px; }
+  input, select, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; }
+  input[readonly] { background:var(--code); }
+  textarea { font:12px/1.45 ui-monospace, Menlo, Consolas, monospace; min-height:90px; }
+  textarea.big { min-height:420px; }
+  .tab { padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font:inherit; text-align:left; }
+  .tab b { display:block; } .tab span { font-size:12px; color:var(--muted); }
+  .tab[aria-selected="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .seg { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:6px; }
+  @media (max-width:640px) { .seg { grid-template-columns:1fr 1fr; } }
+  button.primary { padding:12px 18px; border:0; border-radius:8px; background:var(--accent); color:var(--accent-ink); font:inherit; font-weight:600; cursor:pointer; }
+  button.primary:disabled { opacity:.6; cursor:wait; }
+  button.small, a.small { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font:13px system-ui; cursor:pointer; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .hint { font-size:12px; color:var(--muted); }
+  .banner { border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  .banner.ok { background:var(--ok-bg); color:var(--ok); } .banner.err { background:var(--err-bg); color:var(--err); } .banner.warn { background:var(--warn-bg); color:var(--warn); }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; font:12px/1.45 ui-monospace, Menlo, Consolas, monospace; max-height:360px; margin:6px 0 0; white-space:pre-wrap; word-break:break-all; }
+  details { margin-top:10px; } summary { cursor:pointer; font-weight:600; font-size:14px; }
+  details.adv > summary { font-size:13px; color:var(--muted); margin-top:14px; }
+  .section-title { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 0 10px; }
+  .section-title:first-child { margin-top:0; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  @media (max-width:640px) { .g2, .g3 { grid-template-columns:1fr; } }
+  .with-btn { display:flex; gap:8px; } .with-btn input { flex:1; }
+  .icon-btn { padding:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font:inherit; white-space:nowrap; }
+  .field-hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  input.bad { border-color:var(--err); }
+  .pill { display:inline-block; font-size:11px; line-height:16px; padding:0 8px; border-radius:999px; background:var(--code); color:var(--muted); border:1px solid var(--line); margin-left:6px; font-weight:500; }
+  .pill.dummy { background:var(--warn-bg); color:var(--warn); border-color:transparent; }
+  .sendbar { margin-top:18px; } .sendbar button.primary { width:100%; padding:14px; font-size:16px; }
+  .hidden { display:none; }
+  .keys { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; } @media (max-width:640px) { .keys { grid-template-columns:1fr; } }
+  .keys textarea { min-height:70px; } .keyhead { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .keyhead label { margin:0; } .keyhead .small { padding:2px 8px; font-size:12px; }
+  details.adv > summary { font-size:13px; color:var(--muted); font-weight:600; margin-top:14px; }
+  ul.checks { margin:6px 0 0; padding-left:18px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>UATP One · PACO UAT tester</h1>
+  <p class="sub">Send a <b>/nonUi</b> airline card payment with your profile's data, then check it with <b>Inquiry</b>, and try <b>Void</b> and <b>Refund</b>. UAT sandbox, JOSE (signed + encrypted in this browser), for testing only. <b>Contains your UAT credentials: don't share this file.</b></p>
+
+  <section class="card">
+    <h2>1 · Connection <span><input id="envFile" type="file" accept=".env,text/plain" class="hidden"><button class="small" id="loadEnv" type="button">Load credentials.env</button></span></h2>
+    <div class="grid">
+      <div><label for="baseUrl">Base URL</label><input id="baseUrl" value="https://core.demo-paco.2c2p.com/api/2.0" readonly></div>
+      <div><label for="apiKey">API key <span class="pill">from credentials.env</span></label><input id="apiKey" type="password" autocomplete="off" value="__PACO_API_KEY__"></div>
+      <div><label for="officeId">Office ID <span class="pill">from credentials.env</span></label><input id="officeId" type="password" autocomplete="off" value="__PACO_OFFICE_ID__"></div>
+    </div>
+    <p class="hint" style="margin-top:10px">Run this on the computer / network whose IP 2C2P allowlisted for UAT. Otherwise the connection is reset before PACO answers (not a code problem).</p>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="fmt">Message format</label>
+        <select id="fmt"><option value="jose">JOSE: signed + encrypted (your UAT account needs this)</option><option value="json">Plain JSON (only if 2C2P says your account allows it)</option></select></div>
+      <div style="grid-column:span 2"><p class="field-hint" style="margin-top:26px">HTTP 415 with plain JSON = your account needs JOSE. Production always needs JOSE, sent from your server.</p></div>
+    </div>
+    <details class="adv" id="joseBox" open><summary>JOSE keys (needed for the JOSE format)</summary>
+      <p class="field-hint">Your two private keys stay in this browser tab only (never stored, never sent). Use <b>UAT keys</b> here, never production keys. PEM or Base64; PKCS#8 or PKCS#1; PACO's keys may also be certificates.</p>
+      <div class="grid" style="margin-top:8px"><div><label for="kid">PACO key ID (kid)</label><input id="kid" autocomplete="off"></div></div>
+      <div class="keys">
+        <div><div class="keyhead"><label for="kPacoEnc">PACO encryption public key</label><button class="small" type="button" data-load="kPacoEnc">Load file</button></div><textarea id="kPacoEnc" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
+        <div><div class="keyhead"><label for="kPacoSig">PACO signing public key</label><button class="small" type="button" data-load="kPacoSig">Load file</button></div><textarea id="kPacoSig" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
+        <div><div class="keyhead"><label for="kMerSig">Your signing private key</label><button class="small" type="button" data-load="kMerSig">Load file</button></div><textarea id="kMerSig" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
+        <div><div class="keyhead"><label for="kMerEnc">Your encryption private key</label><button class="small" type="button" data-load="kMerEnc">Load file</button></div><textarea id="kMerEnc" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
+      </div>
+      <input id="keyFile" type="file" class="hidden">
+      <div class="row"><button class="small" id="checkKeys" type="button">Check keys</button>
+        <button class="small" id="genKeys" type="button">No keys yet? Generate my 2 key pairs</button>
+        <span class="hint" id="keyStatus"></span></div>
+      <div id="genOut" class="hidden">
+        <p class="field-hint"><b>Upload these two public keys to the PACO Portal</b> (UAT), then wait until 2C2P confirms. The private keys were filled in above and downloaded as files: keep them safe.</p>
+        <label for="genSigPub">Your signing public key (Base64)</label><textarea id="genSigPub" readonly></textarea>
+        <label for="genEncPub" style="margin-top:8px">Your encryption public key (Base64)</label><textarea id="genEncPub" readonly></textarea>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>2 · Request</h2>
+    <div class="seg" role="tablist">
+      <button class="tab" role="tab" id="tab-nonUi" aria-selected="true" type="button"><b>/nonUi</b><span>Charge the card (no 3DS)</span></button>
+      <button class="tab" role="tab" id="tab-inquiry" aria-selected="false" type="button"><b>Inquiry</b><span>The real status</span></button>
+      <button class="tab" role="tab" id="tab-void" aria-selected="false" type="button"><b>Void</b><span>Cancel before settlement</span></button>
+      <button class="tab" role="tab" id="tab-refund" aria-selected="false" type="button"><b>Refund</b><span>After settlement</span></button>
+    </div>
+
+    <!-- ===== /nonUi ===== -->
+    <div id="box-nonUi">
+      <p class="section-title">Order</p>
+      <div class="g2">
+        <div><label for="orderNo">orderNo <span class="pill">unique, never reused after approval</span></label>
+          <div class="with-btn"><input id="orderNo" maxlength="40" autocomplete="off"><button class="icon-btn" id="newOrderNo" type="button" title="Generate a new one">↻ New</button></div>
+          <div class="field-hint" id="orderNoHint">1–40 of A–Z a–z 0–9 - _ +</div></div>
+        <div><label for="desc">productDescription <span class="pill">pseudo PNR, max 50</span></label><input id="desc" maxlength="50" value="01338C20240626"></div>
+      </div>
+      <div class="g3" style="margin-top:12px">
+        <div><label for="amount">Amount (THB)</label><input id="amount" type="number" min="0.01" step="0.01" value="3500.00"></div>
+        <div><label for="currency">Currency</label><input id="currency" value="THB" readonly></div>
+        <div><label for="ticketNo">Ticket number <span class="pill">1 ticket item</span></label><input id="ticketNo" value="1111111111111"></div>
+      </div>
+      <p class="field-hint">One <code>purchaseItemize</code> item of type <code>ticket</code> is sent, priced at the full amount (items must add up to the total).</p>
+
+      <p class="section-title">Card</p>
+      <div class="g3">
+        <div><label for="ptype">paymentType</label>
+          <select id="ptype"><option value="CC-VI">CC-VI · Visa</option><option value="CC-CA">CC-CA · Mastercard</option></select></div>
+        <div><label for="cardNo">Card number <span class="pill">UAT test card</span></label><input id="cardNo" value="4111111111111111" autocomplete="off" inputmode="numeric"></div>
+        <div><label for="cardExp">cardExpiryMMYY <span class="pill dummy">dummy</span></label><input id="cardExp" value="1230" maxlength="4" inputmode="numeric"></div>
+      </div>
+      <div class="g3" style="margin-top:12px">
+        <div><label for="cvv">cvvCode</label><input id="cvv" value="-" readonly></div>
+        <div><label for="tds">request3dsFlag</label><input id="tds" value="N" readonly></div>
+        <div><label for="cat">paymentCategory</label><input id="cat" value="ECOM" readonly></div>
+      </div>
+      <p class="field-hint">No CVV (<code>-</code>) works only if 2C2P enabled <b>CVV bypass</b> on your office; otherwise every payment fails with <code>PC-B050008</code>. No <code>deviceDetails</code>, no 3DS fields, no <code>cardHolderName</code> (not in your profile).</p>
+
+      <p class="section-title">Booking data: <code>airlineData</code> + <code>billingAddress</code></p>
+      <p class="field-hint" style="margin-top:0">From your profile. Edit freely. Dummy values: <code>pnrCode</code> TBD001, passenger <code>email</code>, the whole <code>billingAddress</code>, and <code>marketingFlightNo</code> 0000 when you don't know the flight. Checked before sending (flight number digits, country codes, UTC/local times).</p>
+      <textarea id="booking" class="big" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px"><button class="small" id="resetBooking" type="button">Reset to profile values</button><span class="hint" id="bookingCheck"></span></div>
+
+      <details class="adv"><summary>notificationUrls (placeholders: replace with UATP's real HTTPS URLs)</summary>
+        <div class="g2" style="margin-top:10px">
+          <div><label for="uConf">confirmationUrl</label><input id="uConf" value="https://uatp.example/2c2p/confirm"></div>
+          <div><label for="uFail">failedUrl</label><input id="uFail" value="https://uatp.example/2c2p/failed"></div>
+          <div><label for="uCanc">cancellationUrl</label><input id="uCanc" value="https://uatp.example/2c2p/cancel"></div>
+          <div><label for="uBack">backendUrl <span class="pill">must answer HTTP 200 at once</span></label><input id="uBack" value="https://uatp.example/2c2p/notify"></div>
+        </div>
+        <p class="field-hint">No browser is involved, so the three redirect URLs only need to be valid. <code>-</code> as backendUrl = the Backend Response URL configured on your office.</p>
+      </details>
+    </div>
+
+    <!-- ===== Inquiry ===== -->
+    <div id="box-inquiry" class="hidden">
+      <p class="section-title">GET /Inquiry/transactionStatus</p>
+      <div><label for="inqOrder">orderNo</label><input id="inqOrder" placeholder="filled in after each payment"></div>
+      <p class="field-hint">Plain JSON GET, header <code>apiKey</code>. The payment's status = the first entry whose step isn't a refund step. <code>A</code>/<code>S</code> = paid.</p>
+    </div>
+
+    <!-- ===== Void ===== -->
+    <div id="box-void" class="hidden">
+      <p class="section-title">POST /void</p>
+      <div><label for="voidOrder">orderNo</label><input id="voidOrder" placeholder="filled in after each payment"></div>
+      <p class="field-hint">Cancels the <b>whole</b> payment, only while it's approved and not settled (step <code>PA</code>/<code>PS</code>). Success = HTTP 200 <code>PC-B050000</code>, status <code>V</code> / step <code>VD</code>. Settled already (<code>PC-B050047</code>) → refund. Inquire first, and inquire before any retry.</p>
+    </div>
+
+    <!-- ===== Refund ===== -->
+    <div id="box-refund" class="hidden">
+      <p class="section-title">POST /Refund/refund</p>
+      <div class="g3">
+        <div><label for="refOrder">orderNo</label><input id="refOrder" placeholder="a SETTLED payment (step ST)"></div>
+        <div><label for="refAmount">refundAmount (THB)</label><input id="refAmount" type="number" min="0.01" step="0.01" value="3500.00"></div>
+        <div><label for="maker">maker.username <span class="pill dummy">dummy</span></label><input id="maker" value="uatp-one-system"></div>
+      </div>
+      <div class="row"><label style="display:flex;gap:6px;align-items:center;margin:0"><input id="partial" type="checkbox" style="width:auto"> Partial refund: send <code>refundItems</code> (one <code>ticket</code> item = refund amount)</label></div>
+      <p class="field-hint">Full refund: leave <code>refundItems</code> out (box unticked). Only for <b>settled</b> payments, and refunds by API must be enabled (else <code>PC-B050096</code>). Read the result from <code>paymentStep</code>, not the HTTP status. Store <code>refundNo</code>. One call per refund: on a timeout, inquire before retrying (a blind retry can refund twice).</p>
+    </div>
+
+    <p class="hint" style="margin-top:14px">UAT test cards: Visa 4111111111111111 · Mastercard 5555555555554444 · decline test 4444333322221111. Test cards only, UAT only.</p>
+    <div class="sendbar"><button class="primary" id="fire" type="button">Send /nonUi payment</button></div>
+  </section>
+
+  <section class="card hidden" id="out">
+    <h2>3 · Result</h2>
+    <div id="banner"></div>
+    <div id="fallback" class="hidden">
+      <p style="margin:0 0 6px"><b>Step 1: which problem is it?</b> Open the PACO host in a new tab.</p>
+      <ul class="hint" style="margin:0 0 6px;padding-left:18px">
+        <li>Any page or error code shows (404, 401, JSON…) → this computer <b>can</b> reach UAT. The browser is blocked by <b>CORS</b>, so use Step 2.</li>
+        <li>"This site can't be reached" / <code>ERR_CONNECTION_RESET</code> → this computer <b>can't</b> reach UAT: <b>IP not allowlisted or VPN off</b>. Step 2 will fail too until that's fixed.</li>
+      </ul>
+      <div class="row" style="margin-top:0"><a class="small" id="probe" target="_blank" rel="noopener" style="text-decoration:none">Open PACO host ↗</a></div>
+      <p style="margin:14px 0 6px"><b>Step 2: send it from a terminal instead.</b> Copy the command, run it on this (allowlisted) computer, then paste the output below.</p>
+      <div class="row" style="margin-top:0"><label for="shell" style="margin:0">Terminal</label>
+        <select id="shell" style="width:auto"><option value="ps">Windows PowerShell</option><option value="bash">macOS / Linux (bash)</option></select></div>
+      <pre id="curl"></pre>
+      <div class="row" style="margin-top:8px"><button class="small" id="copyCurl" type="button">Copy command</button><span class="hint">The copied command contains your API key and the test card: don't paste it into chats or tickets.</span></div>
+      <label for="pasted" style="margin-top:12px">Paste the response here (first line may be the HTTP status)</label>
+      <textarea id="pasted" placeholder='{"version":"2.0","apiResponse":{...},"data":{...}}'></textarea>
+      <div class="row" style="margin-top:8px"><button class="small" id="readPasted" type="button">Read response</button></div>
+    </div>
+    <details open><summary>Request sent</summary><pre id="reqView"></pre></details>
+    <details open><summary>Response</summary><pre id="resView">(none)</pre></details>
+  </section>
+</main>
+
+<script>
+// PACO JOSE for the browser (WebCrypto only, no library, no network).
+// Same scheme as templates/node/paco/jose.js:
+//   request  = JWE( JWS( { request: <body> } ) )
+//     JWS: PS256, merchant signing private key, claims iss=apiKey, aud="PacoAudience", iat/nbf/exp(+5 min)/jti
+//     JWE: RSA-OAEP (SHA-1) + A128CBC-HS256, PACO encryption public key, header kid = PACO key id
+//   response = decrypt with merchant encryption private key, verify PS256 with PACO signing public key,
+//              iss="PacoIssuer", aud=apiKey, body in the `response` claim.
+// Keys: PEM or bare Base64; SPKI / PKCS#1 / X.509 certificate for public keys, PKCS#8 / PKCS#1 for private keys.
+// This file is pasted inline into the HTML testers (one file, double-click). UAT keys only.
+const PacoJose = (() => {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64ToBytes = (b64) => Uint8Array.from(atob(b64.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const bytesToB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64url = (u8) => bytesToB64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64urlToBytes = (s) => b64ToBytes(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  const b64urlJson = (o) => b64url(enc.encode(JSON.stringify(o)));
+  const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+
+  // ---- minimal DER ----
+  function readTlv(u8, pos) {
+    const tag = u8[pos]; let len = u8[pos + 1], hdr = 2;
+    if (len & 0x80) { const n = len & 0x7f; len = 0; for (let i = 0; i < n; i++) len = len * 256 + u8[pos + 2 + i]; hdr = 2 + n; }
+    return { tag, start: pos, hdr, len, end: pos + hdr + len, body: u8.subarray(pos + hdr, pos + hdr + len) };
+  }
+  const children = (tlv) => { const out = []; let p = 0; while (p < tlv.body.length) { const c = readTlv(tlv.body, p); out.push(c); p = c.end; } return out; };
+  const derLen = (n) => { if (n < 128) return [n]; const b = []; while (n) { b.unshift(n & 0xff); n >>= 8; } return [0x80 | b.length, ...b]; };
+  const der = (tag, body) => concat(new Uint8Array([tag, ...derLen(body.length)]), body);
+  const RSA_ALG_ID = new Uint8Array([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+
+  function parseKey(text) {
+    const t = String(text || '').trim().replace(/\\n/g, '\n');
+    if (!t) throw new Error('empty');
+    const m = t.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+    return { label: m ? m[1] : '', der: b64ToBytes(m ? m[2] : t) };
+  }
+  // -> SPKI bytes
+  function toSpki(text) {
+    const { label, der: d } = parseKey(text);
+    const top = readTlv(d, 0), kids = children(top);
+    if (label === 'CERTIFICATE' || (kids[0]?.tag === 0x30 && children(kids[0])[0]?.tag === 0xa0)) { // X.509: tbs -> subjectPublicKeyInfo
+      const tbs = children(kids[0]); const i = tbs[0].tag === 0xa0 ? 6 : 5;
+      return der(tbs[i].tag, tbs[i].body);
+    }
+    if (label === 'RSA PUBLIC KEY' || (kids.length === 2 && kids[0].tag === 0x02)) // PKCS#1 -> SPKI
+      return der(0x30, concat(RSA_ALG_ID, der(0x03, concat(new Uint8Array([0]), d))));
+    return d; // already SPKI
+  }
+  // -> PKCS#8 bytes
+  function toPkcs8(text) {
+    const { label, der: d } = parseKey(text);
+    if (label === 'ENCRYPTED PRIVATE KEY') throw new Error('password-protected key: export it without a password (PKCS#8)');
+    const kids = children(readTlv(d, 0));
+    if (label === 'RSA PRIVATE KEY' || (kids.length >= 9 && kids[1].tag === 0x02)) // PKCS#1 -> PKCS#8
+      return der(0x30, concat(new Uint8Array([0x02, 0x01, 0x00]), RSA_ALG_ID, der(0x04, d)));
+    return d;
+  }
+
+  const PSS = { name: 'RSA-PSS', hash: 'SHA-256' };
+  const OAEP = { name: 'RSA-OAEP', hash: 'SHA-1' }; // JWA "RSA-OAEP" = SHA-1 / MGF1-SHA-1
+  async function importKeys(k) {
+    const imp = async (what, fn) => { try { return await fn(); } catch (e) { throw new Error(`${what}: ${e.message || 'not a valid RSA key'}`); } };
+    return {
+      merchantSigningPrivate: await imp('Your signing private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantSigningPrivateKey), PSS, false, ['sign'])),
+      merchantEncryptionPrivate: await imp('Your encryption private key', () => crypto.subtle.importKey('pkcs8', toPkcs8(k.merchantEncryptionPrivateKey), OAEP, false, ['decrypt'])),
+      pacoEncryptionPublic: await imp('PACO encryption public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoEncryptionPublicKey), OAEP, false, ['encrypt'])),
+      pacoSigningPublic: await imp('PACO signing public key', () => crypto.subtle.importKey('spki', toSpki(k.pacoSigningPublicKey), PSS, false, ['verify'])),
+    };
+  }
+
+  // A128CBC-HS256 (RFC 7518 5.2.3): 32-byte key = 16 MAC + 16 AES
+  async function cbcHs256(cek, iv, aad, data, decrypt, tag) {
+    const macKey = await crypto.subtle.importKey('raw', cek.slice(0, 16), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const aesKey = await crypto.subtle.importKey('raw', cek.slice(16), 'AES-CBC', false, [decrypt ? 'decrypt' : 'encrypt']);
+    const al = new Uint8Array(8); new DataView(al.buffer).setUint32(4, aad.length * 8);
+    const mac = async (ct) => new Uint8Array(await crypto.subtle.sign('HMAC', macKey, concat(aad, iv, ct, al))).slice(0, 16);
+    if (!decrypt) { const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, aesKey, data)); return { ct, tag: await mac(ct) }; }
+    const want = await mac(data); if (want.length !== tag.length || want.some((b, i) => b !== tag[i])) throw new Error('JWE authentication tag mismatch');
+    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, aesKey, data));
+  }
+
+  async function encryptRequest(body, { keys, apiKey, kid }) {
+    const now = Math.floor(Date.now() / 1000);
+    const head = b64urlJson({ alg: 'PS256', typ: 'JWT' });
+    const claims = b64urlJson({ request: body, iss: apiKey, aud: 'PacoAudience', iat: now, nbf: now, exp: now + 300, jti: crypto.randomUUID() });
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: 'RSA-PSS', saltLength: 32 }, keys.merchantSigningPrivate, enc.encode(`${head}.${claims}`)));
+    const jws = `${head}.${claims}.${b64url(sig)}`;
+    const prot = b64urlJson({ alg: 'RSA-OAEP', enc: 'A128CBC-HS256', kid, typ: 'JWT', cty: 'JWT' });
+    const cek = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(16));
+    const ek = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, keys.pacoEncryptionPublic, cek));
+    const { ct, tag } = await cbcHs256(cek, iv, enc.encode(prot), enc.encode(jws), false);
+    return [prot, b64url(ek), b64url(iv), b64url(ct), b64url(tag)].join('.');
+  }
+
+  const isCompactJwe = (t) => /^[\w-]+\.[\w-]+\.[\w-]+\.[\w-]+\.[\w-]+$/.test(String(t || '').trim());
+
+  async function decryptResponse(text, { keys, apiKey }) {
+    const [prot, ek, iv, ct, tag] = String(text).trim().split('.');
+    const header = JSON.parse(dec.decode(b64urlToBytes(prot)));
+    if (header.alg !== 'RSA-OAEP' || header.enc !== 'A128CBC-HS256') throw new Error(`Unexpected JWE algorithms ${header.alg} / ${header.enc}`);
+    let cek;
+    try { cek = new Uint8Array(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, keys.merchantEncryptionPrivate, b64urlToBytes(ek))); }
+    catch { throw new Error('Could not decrypt the response with YOUR encryption private key. Is the matching public key the one registered in the PACO Portal?'); }
+    const jws = dec.decode(await cbcHs256(cek, b64urlToBytes(iv), enc.encode(prot), b64urlToBytes(ct), true, b64urlToBytes(tag)));
+    const [h, p, s] = jws.split('.');
+    const jh = JSON.parse(dec.decode(b64urlToBytes(h)));
+    if (jh.alg !== 'PS256') throw new Error(`Unexpected signature algorithm ${jh.alg}`);
+    const ok = await crypto.subtle.verify({ name: 'RSA-PSS', saltLength: 32 }, keys.pacoSigningPublic, b64urlToBytes(s), enc.encode(`${h}.${p}`));
+    if (!ok) throw new Error('Signature check failed: the response is not signed by the PACO signing key you loaded.');
+    const claims = JSON.parse(dec.decode(b64urlToBytes(p)));
+    const warn = [];
+    if (claims.iss !== 'PacoIssuer') warn.push(`iss is "${claims.iss}"`);
+    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (!aud.includes(apiKey)) warn.push('aud is not your API key');
+    return { body: claims.response ?? claims, warnings: warn };
+  }
+
+  // Two RSA-4096 pairs for a new merchant: private keys PKCS#8 PEM (keep), public keys Base64 SPKI (upload to the PACO Portal)
+  async function generateKeyPair() {
+    const kp = await crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const priv = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+    const pub = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+    const pem = (label, u8) => `-----BEGIN ${label}-----\n${bytesToB64(u8).match(/.{1,64}/g).join('\n')}\n-----END ${label}-----\n`;
+    return { privatePem: pem('PRIVATE KEY', priv), publicPem: pem('PUBLIC KEY', pub), publicBase64: bytesToB64(pub) };
+  }
+
+  return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: '7664a2ed0dee4879bdfca0e8ce1ac313' };
+})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let api = 'nonUi';
+  let lastReq = null; // { method, url, key, json, jwe }
+  $('kid').value = PacoJose.UAT_KID;
+  const jose = () => $('fmt').value === 'jose';
+  let lastJose = null; // { keys, apiKey } to decrypt a pasted JOSE response
+  async function joseKeys() {
+    const k = { pacoEncryptionPublicKey: $('kPacoEnc').value, pacoSigningPublicKey: $('kPacoSig').value, merchantSigningPrivateKey: $('kMerSig').value, merchantEncryptionPrivateKey: $('kMerEnc').value };
+    const missing = [['kPacoEnc', 'PACO encryption public key'], ['kPacoSig', 'PACO signing public key'], ['kMerSig', 'your signing private key'], ['kMerEnc', 'your encryption private key']].filter(([id]) => !$(id).value.trim()).map(([, n]) => n);
+    if (missing.length) { $('joseBox').open = true; throw new Error(`JOSE needs all four keys. Missing: ${missing.join(', ')}.`); }
+    if (!/^[0-9a-f]{32}$/i.test($('kid').value.trim())) throw new Error('PACO key ID (kid) must be 32 hexadecimal characters.');
+    return PacoJose.importKeys(k);
+  }
+  document.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => { $('keyFile').dataset.target = b.dataset.load; $('keyFile').click(); }));
+  $('keyFile').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) $(e.target.dataset.target).value = (await f.text()).trim(); e.target.value = ''; });
+  $('checkKeys').addEventListener('click', async () => {
+    try { await joseKeys(); $('keyStatus').textContent = 'All four keys read ✓ (whether PACO accepts them shows on the first call)'; }
+    catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
+  });
+  $('genKeys').addEventListener('click', async () => {
+    if (($('kMerSig').value.trim() || $('kMerEnc').value.trim()) && !confirm('Replace the private keys already filled in?')) return;
+    $('keyStatus').textContent = 'Generating two RSA-4096 key pairs… (a few seconds)';
+    try {
+      const sig = await PacoJose.generateKeyPair(), encp = await PacoJose.generateKeyPair();
+      $('kMerSig').value = sig.privatePem.trim(); $('kMerEnc').value = encp.privatePem.trim();
+      $('genSigPub').value = sig.publicBase64; $('genEncPub').value = encp.publicBase64; $('genOut').classList.remove('hidden');
+      for (const [name, text] of [['merchant-signing-private.pem', sig.privatePem], ['merchant-encryption-private.pem', encp.privatePem], ['merchant-signing-public.pem', sig.publicPem], ['merchant-encryption-public.pem', encp.publicPem]]) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      }
+      $('keyStatus').textContent = 'Done ✓ Upload the two public keys to the PACO Portal.';
+    } catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
+  });
+  // credentials.env: API key, office ID, PACO key ID and public keys (your private keys: Load file)
+  $('loadEnv').addEventListener('click', () => $('envFile').click());
+  $('envFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return; const env = {};
+    for (const line of (await f.text()).split(/\r?\n/)) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }
+    const set = (id, v) => { if (v) $(id).value = v; };
+    set('apiKey', env.PACO_API_KEY); set('officeId', env.PACO_OFFICE_ID); set('kid', env.PACO_KEY_ID);
+    set('kPacoEnc', env.PACO_ENCRYPTION_PUBLIC_KEY); set('kPacoSig', env.PACO_SIGNING_PUBLIC_KEY);
+    set('kMerSig', env.MERCHANT_SIGNING_PRIVATE_KEY); set('kMerEnc', env.MERCHANT_ENCRYPTION_PRIVATE_KEY);
+    e.target.value = '';
+    $('keyStatus').textContent = `Loaded ${f.name}: ${env.PACO_API_KEY ? 'API key ✓' : 'API key missing'} · ${env.PACO_OFFICE_ID ? 'office ID ✓' : 'office ID missing'} · ${env.PACO_ENCRYPTION_PUBLIC_KEY && env.PACO_SIGNING_PUBLIC_KEY ? 'PACO keys ✓' : 'PACO keys missing'}`;
+  });
+
+
+  // ---------- profile defaults (customer-example.md, corrected values) ----------
+  const BOOKING_DEFAULT = {
+    billingAddress: { billAddrLine1: 'N/A', billAddrCity: 'Bangkok', billAddrPostCode: '10110', billAddrCountry: '764' },
+    airlineData: {
+      bookingReference: { pnrCode: 'TBD001', bookingDateTime: '2026-12-01T00:00:00Z' },
+      agency: { name: 'Agency Name', code: '33333333' },
+      flightSegments: [
+        { sequenceNo: 1, marketingAirlineCode: 'LY', marketingFlightNo: '0011',
+          departure: { airportCode: 'TLV', countryCode: '376', dateTime: '2026-12-20T16:55:00' },
+          arrival: { airportCode: 'JFK', countryCode: '840', dateTime: '2026-12-20T19:55:00' },
+          isStopOver: true, fareClass: 'H', fareBasisCode: 'HJMIUS' },
+      ],
+      tickets: [ { passengerSequenceNo: 1, ticketNo: '1111111111111', ticketIssueDate: '2026-12-01T00:00:00Z' } ],
+      passengers: [ { sequenceNo: 1, firstName: 'LASTNAME/ NAME', lastName: 'LASTNAME/ NAME', email: 'passenger1@example.invalid' } ],
+    },
+  };
+  const resetBooking = () => { $('booking').value = JSON.stringify(BOOKING_DEFAULT, null, 2); checkBooking(); };
+  $('resetBooking').addEventListener('click', resetBooking);
+
+  // UATP-style order number: UATP-YYYYMMDD-HHMMSS + 3 random digits
+  const genOrderNo = () => {
+    const d = new Date(), p = (n, l = 2) => String(n).padStart(l, '0');
+    return `UATP-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}${p(Math.floor(Math.random() * 1000), 3)}`;
+  };
+  const ORDER_RE = /^[A-Za-z0-9\-_+]{1,40}$/;
+  $('orderNo').value = genOrderNo();
+  $('newOrderNo').addEventListener('click', () => { $('orderNo').value = genOrderNo(); $('orderNo').dispatchEvent(new Event('input')); });
+  $('orderNo').addEventListener('input', () => {
+    const ok = ORDER_RE.test($('orderNo').value.trim());
+    $('orderNo').classList.toggle('bad', !ok);
+    $('orderNoHint').textContent = ok ? '1–40 of A–Z a–z 0–9 - _ +' : 'Only 1–40 of A–Z a–z 0–9 - _ + (no spaces or dots)';
+  });
+  $('ptype').addEventListener('change', () => { $('cardNo').value = $('ptype').value === 'CC-CA' ? '5555555555554444' : '4111111111111111'; });
+
+  // ---------- tabs ----------
+  const LABEL = { nonUi: 'Send /nonUi payment', inquiry: 'Send Inquiry', void: 'Send Void', refund: 'Send Refund' };
+  function selectTab(name) {
+    api = name;
+    for (const t of ['nonUi', 'inquiry', 'void', 'refund']) {
+      $('tab-' + t).setAttribute('aria-selected', t === name);
+      $('box-' + t).classList.toggle('hidden', t !== name);
+    }
+    $('fire').textContent = LABEL[name];
+  }
+  for (const t of ['nonUi', 'inquiry', 'void', 'refund']) $('tab-' + t).addEventListener('click', () => selectTab(t));
+
+  // ---------- helpers ----------
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+  function thb(value) { // THB: 2 decimals, 12-digit amountText in minor units
+    const minor = Math.round(Number(value) * 100);
+    if (!Number.isFinite(minor) || minor <= 0) throw new Error('Amount must be a positive number');
+    const amountText = String(minor).padStart(12, '0');
+    if (amountText.length !== 12) throw new Error('Amount too large');
+    return { amount: minor / 100, amountText, currencyCode: 'THB', decimalPlaces: 2 };
+  }
+  const envelope = (lang) => ({ requestMessageID: uuid(), requestDateTime: new Date().toISOString(), ...(lang ? { language: lang } : {}) });
+  const orderOk = (v) => { if (!ORDER_RE.test(v)) throw new Error('orderNo must be 1–40 characters of A–Z a–z 0–9 - _ +'); return v; };
+
+  // Checks the booking JSON against the confirmed PACO rules (returns a list of problems)
+  function bookingProblems(b) {
+    const out = [];
+    const ad = b.airlineData, ba = b.billingAddress;
+    if (!ad) return out;
+    if (!ba || !ba.billAddrLine1 || !ba.billAddrCity || !ba.billAddrPostCode || !ba.billAddrCountry) out.push('billingAddress (Line1, City, PostCode, Country) is required with airlineData');
+    if (ba && ba.billAddrCountry && !/^\d{3}$/.test(ba.billAddrCountry)) out.push('billAddrCountry must be ISO numeric (764)');
+    const br = ad.bookingReference || {};
+    if (!/^[A-Za-z0-9]{6}$/.test(br.pnrCode || '')) out.push('pnrCode must be exactly 6 letters/digits');
+    if (!/Z$/.test(br.bookingDateTime || '')) out.push('bookingDateTime must be UTC with Z');
+    (ad.flightSegments || []).forEach((s, i) => {
+      const n = `flightSegments[${i}]`;
+      if (!/^\d{1,4}$/.test(String(s.marketingFlightNo ?? ''))) out.push(`${n}.marketingFlightNo must be 1–4 digits (dummy 0000 if unknown)`);
+      if (!/^[A-Za-z0-9]{2}$/.test(s.marketingAirlineCode || '')) out.push(`${n}.marketingAirlineCode must be 2 characters`);
+      for (const side of ['departure', 'arrival']) {
+        const x = s[side] || {};
+        if (!/^[A-Z]{3}$/.test(x.airportCode || '')) out.push(`${n}.${side}.airportCode must be 3 uppercase IATA letters`);
+        if (!/^\d{3}$/.test(x.countryCode || '')) out.push(`${n}.${side}.countryCode must be 3-digit ISO numeric (TLV 376, JFK 840)`);
+        if (!x.dateTime || /(Z|[+-]\d\d:?\d\d)$/.test(x.dateTime)) out.push(`${n}.${side}.dateTime must be LOCAL airport time without Z/offset`);
+      }
+    });
+    if (!(ad.flightSegments || []).length) out.push('at least one flight segment is required');
+    (ad.tickets || []).forEach((t, i) => { if (t.ticketIssueDate && !/Z$/.test(t.ticketIssueDate)) out.push(`tickets[${i}].ticketIssueDate must be UTC with Z`); });
+    if (!(ad.passengers || []).length) out.push('at least one passenger is required');
+    (ad.passengers || []).forEach((p, i) => {
+      if (!p.firstName || !p.lastName) out.push(`passengers[${i}] needs firstName and lastName`);
+      if (!p.email) out.push(`passengers[${i}].email is required (dummy passenger1@example.invalid)`);
+      if ('title' in p) out.push(`passengers[${i}].title: don't send (not agreed in your profile)`);
+    });
+    return out;
+  }
+  function checkBooking() {
+    try {
+      const p = bookingProblems(JSON.parse($('booking').value));
+      $('bookingCheck').textContent = p.length ? `⚠ ${p.length} problem(s): ${p.join(' · ')}` : '✓ Booking data passes the format checks';
+      $('bookingCheck').style.color = p.length ? 'var(--err)' : 'var(--ok)';
+    } catch { $('bookingCheck').textContent = '⚠ Not valid JSON'; $('bookingCheck').style.color = 'var(--err)'; }
+  }
+  $('booking').addEventListener('input', checkBooking);
+  resetBooking();
+
+  // ---------- build requests ----------
+  function buildNonUi() {
+    const orderNo = orderOk($('orderNo').value.trim());
+    let booking;
+    try { booking = JSON.parse($('booking').value); } catch { throw new Error('Booking data is not valid JSON.'); }
+    const probs = bookingProblems(booking);
+    if (probs.length) throw new Error('Fix the booking data first: ' + probs.join(' · '));
+    const total = thb($('amount').value);
+    const exp = $('cardExp').value.trim();
+    if (!/^\d{4}$/.test(exp)) throw new Error('cardExpiryMMYY must be 4 digits MMYY');
+    const card = $('cardNo').value.replace(/[\s-]+/g, '');
+    if (!/^\d{13,19}$/.test(card)) throw new Error('Card number must be 13–19 digits');
+    return {
+      apiRequest: envelope('en-US'),
+      officeId: $('officeId').value.trim(),
+      orderNo,
+      productDescription: $('desc').value.trim().slice(0, 50),
+      paymentCategory: 'ECOM',
+      paymentType: $('ptype').value,
+      request3dsFlag: 'N',
+      creditCardDetails: { cardNumber: card, cardExpiryMMYY: exp, cvvCode: '-' },
+      transactionAmount: total,
+      notificationUrls: {
+        confirmationUrl: $('uConf').value.trim(), failedUrl: $('uFail').value.trim(),
+        cancellationUrl: $('uCanc').value.trim(), backendUrl: $('uBack').value.trim(),
+      },
+      purchaseItemize: [ { purchaseItemType: 'ticket', purchaseItemDescription: `Ticket ${$('ticketNo').value.trim()}`, purchaseItemPrice: { ...total } } ],
+      billingAddress: booking.billingAddress,
+      airlineData: booking.airlineData,
+    };
+  }
+  function buildVoid() {
+    return { apiRequest: envelope(), orderNo: orderOk($('voidOrder').value.trim()) };
+  }
+  function buildRefund() {
+    const amt = thb($('refAmount').value);
+    const maker = $('maker').value.trim();
+    if (!maker) throw new Error('maker.username is required on every refund');
+    const body = {
+      apiRequest: envelope(),
+      officeId: $('officeId').value.trim(),
+      orderNo: orderOk($('refOrder').value.trim()),
+      refundAmount: amt,
+      localMakerChecker: { maker: { username: maker } },
+    };
+    if ($('partial').checked) body.refundItems = [ { purchaseItemType: 'ticket', purchaseItemPriceBase: { ...amt } } ];
+    return body;
+  }
+
+  // ---------- display helpers (never show card data or the key) ----------
+  const maskCard = (b) => b && b.creditCardDetails ? { ...b, creditCardDetails: { ...b.creditCardDetails, cardNumber: b.creditCardDetails.cardNumber.replace(/^(\d{6})\d+(\d{4})$/, '$1******$2') } } : b;
+  const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  const psq = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  function command(kind, { method, url, key, json, jwe }) {
+    if (jwe) { // JOSE: the body is the encrypted request (valid for 5 minutes)
+      return kind === 'bash'
+        ? `curl -sS -w '\\nHTTP %{http_code}\\n' -X ${method} ${shq(url)} \\\n  -H 'Content-Type: application/jose' -H 'Accept: application/jose' \\\n  -H ${shq('apiKey: ' + key)} \\\n  -d ${shq(jwe)}`
+        : `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'\n`
+          + `try { $r = Invoke-WebRequest -UseBasicParsing -Method ${method} -Uri ${psq(url)} -ContentType 'application/jose' -Headers @{ apiKey = ${psq(key)}; Accept = 'application/jose' } -Body ${psq(jwe)}; 'HTTP ' + $r.StatusCode; $r.Content }\n`
+          + `catch { if ($_.ErrorDetails.Message) { 'HTTP ' + [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message } else { 'NETWORK ERROR: ' + $_.Exception.Message } }`;
+    }
+    if (json == null) {
+      return kind === 'bash'
+        ? `curl -sS -w '\\nHTTP %{http_code}\\n' ${shq(url)} -H 'Accept: application/json' -H ${shq('apiKey: ' + key)}`
+        : `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'\ntry { $r = Invoke-WebRequest -UseBasicParsing -Uri ${psq(url)} -Headers @{ apiKey = ${psq(key)}; Accept = 'application/json' }; 'HTTP ' + $r.StatusCode; $r.Content }\ncatch { if ($_.ErrorDetails.Message) { 'HTTP ' + [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message } else { 'NETWORK ERROR: ' + $_.Exception.Message } }`;
+    }
+    if (kind === 'bash') {
+      return `curl -sS -w '\\nHTTP %{http_code}\\n' -X ${method} ${shq(url)} \\\n  -H 'Content-Type: application/json' -H 'Accept: application/json' \\\n  -H ${shq('apiKey: ' + key)} \\\n  -d ${shq(json)}`;
+    }
+    return `[Net.ServicePointManager]::SecurityProtocol = 'Tls12'\n`
+      + `try { $r = Invoke-WebRequest -UseBasicParsing -Method ${method} -Uri ${psq(url)} -ContentType 'application/json' -Headers @{ apiKey = ${psq(key)}; Accept = 'application/json' } -Body ${psq(json)}; 'HTTP ' + $r.StatusCode; $r.Content }\n`
+      + `catch { if ($_.ErrorDetails.Message) { 'HTTP ' + [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message } else { 'NETWORK ERROR: ' + $_.Exception.Message } }`;
+  }
+  function renderCommand() {
+    if (!lastReq) return;
+    let shown = command($('shell').value, lastReq).split(lastReq.key).join('<your API key>');
+    shown = shown.replace(/("cardNumber":")(\d{6})\d+(\d{4})"/, '$1$2******$3"');
+    $('curl').textContent = shown;
+  }
+  $('shell').value = /Win/i.test(navigator.userAgent) ? 'ps' : 'bash';
+  $('shell').addEventListener('change', renderCommand);
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const showOut = () => $('out').classList.remove('hidden');
+  const banner = (kind, html) => { $('banner').innerHTML = `<div class="banner ${kind}">${html}</div>`; };
+  const REFUND_STEPS = ['RI', 'RP', 'RP2', 'RP3', 'RF', 'RS', 'RR', 'RE', 'RX'];
+
+  // ---------- read a response (decide from responseCode / status / step, not the HTTP status alone) ----------
+  function interpret(http, data, which) {
+    $('resView').textContent = (http ? `HTTP ${http}\n` : '') + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    const ar = data?.apiResponse || {};
+    const code = ar.responseCode ? `${esc(ar.responseCode)} ${esc(ar.responseDescription || '')}` : (http ? `HTTP ${http}` : '');
+    const d = data?.data;
+    if (Array.isArray(d)) { // Inquiry
+      const pay = d.find((e) => !REFUND_STEPS.includes(e?.paymentStatusInfo?.paymentStep));
+      const refunds = d.filter((e) => REFUND_STEPS.includes(e?.paymentStatusInfo?.paymentStep));
+      const st = pay?.paymentStatusInfo?.paymentStatus, step = pay?.paymentStatusInfo?.paymentStep;
+      const v = ['A', 'S'].includes(st) ? ['ok', 'PAID'] : ['F', 'C', 'E', 'V'].includes(st) ? ['err', 'NOT PAID (final)'] : ['warn', 'IN PROGRESS: check again later'];
+      const rf = refunds.map((r) => esc(r.paymentStatusInfo.paymentStep)).join(', ');
+      banner(v[0], `<b>Inquiry (source of truth): ${v[1]}</b> · payment status ${esc(st ?? '-')} / step ${esc(step ?? '-')}<br>${d.length} entr${d.length === 1 ? 'y' : 'ies'}${refunds.length ? ` · refund entries (steps): ${rf} (RF/RS = refunded, RP/RP2/RI = pending, RR/RE/RX = not refunded)` : ''}`);
+      return;
+    }
+    if (which === 'void') {
+      const psi = d?.paymentStatusInfo;
+      if (ar.responseCode === 'PC-B050000' && psi?.paymentStatus === 'V') banner('ok', `<b>✓ Voided</b> · ${code} · status V / step ${esc(psi.paymentStep)}. Final.<br><small>controllerInternalID is null here: identify by orderNo. Store pspResponse.pspReferenceNo. Confirm with Inquiry (status V).</small>`);
+      else banner('err', `<b>✗ Void not done</b> · ${code}<br><small>PC-B050047 = already settled → refund. On a 400 or timeout, run Inquiry before retrying.</small>`);
+      return;
+    }
+    if (which === 'refund') {
+      const step = d?.paymentStatusInfo?.paymentStep;
+      const refundNo = d?.refundNo;
+      if (['RF', 'RS'].includes(step)) banner('ok', `<b>✓ Refunded</b> (step ${esc(step)}) · refundNo <b>${esc(refundNo)}</b> (store it: inquiry doesn't return it)`);
+      else if (['RP', 'RP2', 'RI'].includes(step)) banner('warn', `<b>⏳ Refund created, NOT refunded yet</b> (step ${esc(step)}${step === 'RP' ? ': waiting for your approver in the PACO Portal' : ''}) · refundNo <b>${esc(refundNo)}</b><br><small>No callback when it finishes: follow it in the Portal or by Inquiry. Don't send it again.</small>`);
+      else banner('err', `<b>✗ Refund failed</b> · ${code}<br><small>PC-B050096 = refunds by API not enabled · PC-B050053 = not settled (void instead) · PC-B050039 = maker missing. failedReason is NOT a failure signal.</small>`);
+      return;
+    }
+    // /nonUi
+    const result = d?.paymentResult, incomplete = d?.paymentIncompleteResult;
+    if (result && ar.responseCode === 'PC-B050000') {
+      const psi = result.paymentStatusInfo || {};
+      banner('ok', `<b>✓ Approved</b> · ${code} · status ${esc(psi.paymentStatus)} / step ${esc(psi.paymentStep)} · order ${esc(result.orderNo)}<br>Store: orderNo, controllerInternalID, invoiceNo2C2P, approvalCode ${esc(result.approvalCode ?? '')}, masked card.<br><small>⚠️ First report. Confirm with Inquiry before you act on it. Approved ≠ captured (auto settlement captures at the cut-off).</small>`);
+    } else if (['PC-B050001', 'PC-B050002'].includes(ar.responseCode)) {
+      banner('warn', `<b>Pending (${esc(ar.responseCode)})</b>: shouldn't happen with request3dsFlag N. Not approved. Contact 2C2P with the orderNo.`);
+    } else if (incomplete || http === 202) {
+      banner('err', `<b>✗ Declined / failed</b> · ${code}<br>A decline comes back as HTTP 202 with the error code. Not approved.<br><small>Store responseCode and failedReason: ${esc(incomplete?.failedReason || '-')}. PC-B050008 = CVV bypass missing on the office.</small>`);
+    } else if (http === 415) {
+      banner('err', `<b>✗ HTTP 415: this account doesn't accept ${jose() ? 'this format' : 'plain JSON'}.</b><br>${jose() ? 'Check Content-Type / Accept are application/jose.' : 'Switch <b>Message format</b> to <b>JOSE</b> and fill in the four keys.'}`);
+    } else {
+      banner('err', `<b>✗ Request rejected</b> · ${code}<br>Fix the request and resend with a new requestMessageID (same orderNo is fine after a 400). See the response below.`);
+    }
+  }
+
+  // ---------- send ----------
+  $('fire').addEventListener('click', async () => {
+    showOut(); $('fallback').classList.add('hidden'); $('resView').textContent = '(waiting…)';
+    const key = $('apiKey').value.trim();
+    const base = $('baseUrl').value.trim().replace(/\/$/, '');
+    let method = 'POST', url, body = null;
+    try {
+      if (!key || key.startsWith('__')) throw new Error('API key missing: check customer/credentials.env.');
+      if (api !== 'inquiry' && api !== 'void' && !$('officeId').value.trim()) throw new Error('Office ID missing: check customer/credentials.env.');
+      if (api === 'inquiry') {
+        method = 'GET';
+        url = `${base}/Inquiry/transactionStatus?orderNo=${encodeURIComponent(orderOk($('inqOrder').value.trim()))}`;
+      } else if (api === 'void') { url = `${base}/void`; body = buildVoid(); }
+      else if (api === 'refund') { url = `${base}/Refund/refund`; body = buildRefund(); }
+      else {
+        url = `${base}/Payment/nonUi`; body = buildNonUi();
+        for (const id of ['inqOrder', 'voidOrder', 'refOrder']) $(id).value = body.orderNo;
+        $('orderNo').value = genOrderNo(); // fresh one for the next payment
+      }
+      lastJose = null;
+      if (body && jose()) { const keys = await joseKeys(); lastJose = { keys, apiKey: key, jwe: await PacoJose.encryptRequest(body, { keys, apiKey: key, kid: $('kid').value.trim() }) }; }
+    } catch (e) { banner('err', esc(e.message)); $('resView').textContent = '(not sent)'; return; }
+
+    $('reqView').textContent = body
+      ? (lastJose
+        ? `${method} ${url}\nContent-Type: application/jose\nAccept: application/jose\napiKey: ••••\n\nBody: JWE, ${lastJose.jwe.length} characters (signed PS256, encrypted RSA-OAEP / A128CBC-HS256, kid ${$('kid').value.trim()}).\nWhat's inside, before encryption:\n${JSON.stringify(maskCard(body), null, 2)}`
+        : `${method} ${url}\nContent-Type: application/json\napiKey: ••••\n\n${JSON.stringify(maskCard(body), null, 2)}`)
+      : `${method} ${url}\napiKey: ••••`;
+    lastReq = { method, url, key, json: body ? JSON.stringify(body) : null, jwe: lastJose?.jwe };
+    renderCommand();
+    $('probe').href = new URL(base).origin + '/';
+    $('fire').disabled = true; banner('warn', 'Sending…');
+    const which = api;
+    try {
+      const res = !body
+        ? await fetch(url, { headers: { Accept: 'application/json', apiKey: key } })
+        : lastJose
+          ? await fetch(url, { method, headers: { 'Content-Type': 'application/jose', Accept: 'application/jose', apiKey: key }, body: lastJose.jwe })
+          : await fetch(url, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', apiKey: key }, body: JSON.stringify(body) });
+      await readAndShow(res.status, await res.text(), which);
+    } catch (e) {
+      banner('err', `<b>✗ The browser could not complete the call.</b><br>Either PACO doesn't accept calls from a browser (CORS), or this computer can't reach UAT (IP not allowlisted / VPN off). Use the terminal command below: it shows which one it is.`);
+      $('resView').textContent = `(${esc(e.message)})`;
+      $('fallback').classList.remove('hidden');
+      $('fallback').dataset.which = which;
+    } finally { $('fire').disabled = false; }
+  });
+
+  async function readAndShow(http, text, which) {
+    if (PacoJose.isCompactJwe(text)) {
+      if (!lastJose) { banner('err', 'This response is JOSE. Switch Message format to JOSE, fill in the keys, and send again.'); $('resView').textContent = text; return; }
+      try {
+        const { body, warnings } = await PacoJose.decryptResponse(text, lastJose);
+        interpret(http, body, which);
+        $('resView').textContent = `(JOSE response: decrypted ✓ · PACO signature ✓${warnings.length ? ' · ⚠ ' + warnings.join(', ') : ''})\n` + $('resView').textContent;
+      } catch (e) { banner('err', `<b>✗ Could not read the JOSE response.</b><br>${esc(e.message)}`); $('resView').textContent = (http ? `HTTP ${http}\n` : '') + text; }
+      return;
+    }
+    let data; try { data = JSON.parse(text); } catch { data = text || '(empty body)'; }
+    interpret(http, data, which);
+  }
+
+  $('copyCurl').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(command($('shell').value, lastReq)); $('copyCurl').textContent = 'Copied ✓ (includes your API key)'; }
+    catch { $('copyCurl').textContent = 'Copy failed: select the text manually'; }
+    setTimeout(() => ($('copyCurl').textContent = 'Copy command'), 2500);
+  });
+  $('readPasted').addEventListener('click', async () => {
+    let t = $('pasted').value.trim(), http = null;
+    const m = t.match(/HTTP\s+(\d{3})/); if (m) http = Number(m[1]);
+    const jwe = t.split(/\s+/).find((x) => PacoJose.isCompactJwe(x));
+    if (jwe) { await readAndShow(http, jwe, $('fallback').dataset.which || api); return; }
+    const j = t.indexOf('{');
+    try { interpret(http, JSON.parse(t.slice(j, t.lastIndexOf('}') + 1)), $('fallback').dataset.which || api); }
+    catch {
+      const net = /NETWORK ERROR|reset|forcibly closed|connection was closed|could not be resolved|timed out|Recv failure/i.test(t);
+      banner('err', net ? '<b>✗ Network error before PACO answered.</b> This computer can\'t reach UAT: the IP isn\'t allowlisted, or VPN is off. Not a code problem.'
+                        : (http ? `HTTP ${http} with no JSON body (403 = wrong API version in the URL, 415 = wrong Content-Type).` : 'That is not JSON. Paste the full output of the command.'));
+    }
+  });
+})();
+</script>
+</body>
+</html>

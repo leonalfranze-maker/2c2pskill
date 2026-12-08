@@ -18,7 +18,7 @@ Answer from here first. "Unconfirmed" → say so, add to the PO question list.
 
 **Which header carries the API key?** `apiKey`. No `token` header and no Basic auth. [2C2P confirmed]
 
-**Do I need encryption?** Production: yes, JOSE is mandatory. UAT: plain JSON is accepted, so use it for your first test, then test with JOSE. → `jose.md`
+**Do I need encryption?** Production: yes, JOSE is mandatory. UAT: plain JSON is accepted on many accounts, so try it for your first test; HTTP 415 means your account needs JOSE in UAT too. Test with JOSE before production either way. → `jose.md`
 
 **How do I know a payment succeeded?** From the backend notification to your `backendUrl`, or by calling the Inquiry API. Never from the browser redirect alone. → `notification.md`
 

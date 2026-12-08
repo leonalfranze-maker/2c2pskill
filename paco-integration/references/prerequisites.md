@@ -18,7 +18,7 @@ The skill reaches merchants **after onboarding**, so the AI checks these exist r
 
 ## How the AI uses this
 1. Show the list. Ask which items the user already has. **Never ask for the values.** Values go into `.env` (see SKILL rules).
-2. Items 1–2 (+10) are enough for the first UAT call with plain JSON. Items 4–6 are needed for JOSE, which production requires.
+2. Items 1–2 (+10) are enough for the first UAT call with plain JSON, if the UAT account accepts it (HTTP 415 = it needs JOSE). Items 4–6 are needed for JOSE, which production requires.
 3. For each missing item, add it to the **PO question list** and draft one email at the end (`helpdesk-templates.md`).
 4. How PACO's public keys and `kid` are handed over isn't documented publicly. The Integration page links UAT/PRD key zips (password from 2C2P). Otherwise the PO provides them.
 
