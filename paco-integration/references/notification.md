@@ -4,7 +4,7 @@ Sources [DZ]: https://devzone.2c2p.com/docs/payment-result-notification-1 · htt
 
 > ## ⚠️ Golden rule: the first message is not the final answer
 > **Always tell the merchant this.** The first thing PACO sends back can say **"Success"** even though the payment isn't complete:
-> - `/prePaymentUi` returns **`PC-B050000` "Success"** (seen in UAT) or **`PC-B050001` "pending"** [2C2P confirmed]. Either way it only means the payment page was created. The customer hasn't paid.
+> - `/prePaymentUi` returns **`PC-B050000` "Success"** (seen in UAT) or **`PC-B050001` "pending"**. Either way it only means the payment page was created. The customer hasn't paid.
 > - A backend notification or a `/nonUi` response is a first report. Treat it as a trigger to check, not as proof.
 > - The browser redirect carries no status at all.
 >
@@ -19,7 +19,7 @@ There are three ways to learn the result:
 | Needs public URL | yes (`backendUrl`) | no | no |
 | Works on localhost | no (use a tunnel) | yes | yes |
 
-## 1. Backend notification [DZ][2C2P confirmed]
+## 1. Backend notification [DZ]
 **Where it goes.** PACO uses `notificationUrls.backendUrl` from the request. All four URLs must always be present (`PC-B050018`): send `"-"` as `backendUrl` and PACO uses the **Backend Response URL configured on your office** at onboarding. If neither exists, no notification is sent.
 - `"-"` does **not** switch notifications off when the office has a URL configured.
 - No pre-registration is needed for the URL you send in the request.
@@ -37,7 +37,7 @@ There are three ways to learn the result:
 
 A plain-JSON notification carries **no signature**. Treat it as a hint and confirm with the Inquiry API.
 
-**Delivery: one attempt, no automatic retry.** [2C2P confirmed]
+**Delivery: one attempt, no automatic retry.**
 - PACO counts **any HTTP 2xx** as delivered and ignores your response body.
 - PACO waits **up to 30 seconds**.
 - On a non-2xx answer or a timeout, PACO does **not** try again. If you need a notification resent, contact 2C2P.
@@ -61,7 +61,7 @@ Key fields in `data.paymentResult`:
 
 Full response rules (exact field names, null values, dates): `responses/shared.md`.
 
-## Payment status & step [2C2P confirmed]
+## Payment status & step
 `paymentStatus` is the overall state. Act on it. `paymentStep` is the detailed stage. Each step belongs to exactly one status.
 
 | `paymentStatus` | Meaning | Steps |
@@ -96,7 +96,7 @@ Other steps can appear (e.g. `TA`, `TI`, `TS` for airline ticketing). On an unkn
 
 **Approved is not always captured.** Depending on the office's settlement model, capture is automatic or the merchant must call `/settlement`. See `post-payment.md`.
 
-## 2. Inquiry API: the source of truth [DZ][2C2P confirmed]
+## 2. Inquiry API: the source of truth [DZ]
 `GET {base}/api/2.0/Inquiry/transactionStatus?orderNo=<orderNo>`
 - Header: `apiKey`. **No `officeId`**: the payment is found by your company (from the API key) + `orderNo`.
 - **URL-encode `orderNo`** (a raw `+` becomes a space). Only your `orderNo` works here, not the 2C2P invoice number. Request rules: `fields/inquiry-transactionstatus.md`.
@@ -116,11 +116,11 @@ Other steps can appear (e.g. `TA`, `TI`, `TS` for airline ticketing). On an unkn
       "paymentExpiryDateTime": "…", "userDefined1": "…" }
   ] }
 ```
-- **`data` is an array.** One entry per payment attempt with this `orderNo` (a failed try plus a retry = 2 entries), **newest attempt first**. **Every refund is a separate entry** with the same `orderNo` / `controllerInternalId` and its own `paymentStatusInfo`. The entry with the most recent change comes first, so a refund can come before its payment. Refund entries have **no refund number**. [2C2P confirmed]
+- **`data` is an array.** One entry per payment attempt with this `orderNo` (a failed try plus a retry = 2 entries), **newest attempt first**. **Every refund is a separate entry** with the same `orderNo` / `controllerInternalId` and its own `paymentStatusInfo`. The entry with the most recent change comes first, so a refund can come before its payment. Refund entries have **no refund number**.
 - **Don't just take `data[0]`.** It may be a refund. To get the payment's status: take the **first entry whose `paymentStep` is not a refund step** (`RI`, `RP`, `RP2`, `RP3`, `RF`, `RS`, `RR`, `RE`, `RX`). Check the step, not the status: a rejected refund may not carry status `R`/`PCRP`. Full guide: `responses/inquiry.md`.
 - `apiResponse` is about this inquiry call. `priorPaymentResponseDetails.responseCode` is the result of the payment attempt itself.
 - An unpaid payment past its `paymentExpiryDateTime` is reported as `F` / step `PT` (payment timeout).
-- Field names here: **`controllerInternalId`** (lower-case `d`) and `paymentStatusInfo.lastUpdatedDttm`. Payment responses and notifications use `controllerInternalID` and `lastUpdatedDateTime` (`responses/shared.md`). [2C2P confirmed]
+- Field names here: **`controllerInternalId`** (lower-case `d`) and `paymentStatusInfo.lastUpdatedDttm`. Payment responses and notifications use `controllerInternalID` and `lastUpdatedDateTime` (`responses/shared.md`).
 
 | Error | Meaning |
 |---|---|
@@ -130,9 +130,9 @@ Other steps can appear (e.g. `TA`, `TI`, `TS` for airline ticketing). On an unkn
 
 `transactionStatus` has **no amounts, payment type or approval code**: get those from `transactionList` (`responses/inquiry.md`).
 
-`POST /api/2.0/Inquiry/transactionList` (JOSE) returns lists for reports and reconciliation: **max 500 per call, no paging** (split by date window), newest first. By default it searches the last 12 months. Wrong filter values are ignored without an error, and some documented filters aren't supported: read `fields/inquiry-transactionlist.md` before using it. [2C2P confirmed]
+`POST /api/2.0/Inquiry/transactionList` (JOSE) returns lists for reports and reconciliation: **max 500 per call, no paging** (split by date window), newest first. By default it searches the last 12 months. Wrong filter values are ignored without an error, and some documented filters aren't supported: read `fields/inquiry-transactionlist.md` before using it.
 
-## 3. Frontend redirect [DZ][UAT][2C2P confirmed]
+## 3. Frontend redirect [DZ][UAT]
 - After the Payment Page, the browser is sent with a **GET** (normal navigation) to `confirmationUrl` (success), `failedUrl` (failed) or `cancellationUrl` (cancelled).
 - PACO keeps your query parameters and **appends**: `orderNo`, `productDescription`, `controllerInternalId`. Some card/3DS paths also add `invoice2c2p`, `pspReferenceNo`, `pspInvoiceNo`. A parameter you already put in the URL isn't overwritten. Read parameters by name. Don't compare the full URL (PACO may add `:443`).
 - **No `paymentStatus` and no signature in the URL.** Anyone can edit it. The customer may also never come back (they closed the tab).

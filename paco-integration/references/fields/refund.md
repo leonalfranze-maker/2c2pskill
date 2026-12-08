@@ -1,6 +1,6 @@
 # Refund: request (confirmed)
 
-`POST {base}/api/2.0/Refund/refund` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`POST {base}/api/2.0/Refund/refund` · API v2.0
 JOSE in production, plain JSON allowed in UAT (`../authentication.md`). Responses (200 or 202: decide by `paymentStep`), refund steps and how to track the result: `../post-payment.md`, `../responses/post-payment.md`.
 
 - **Refunds by API are off by default.** 2C2P must enable them for your company, otherwise `PC-B050096`.

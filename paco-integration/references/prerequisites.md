@@ -1,6 +1,6 @@
 # What you need before integrating (onboarding checklist)
 
-The skill reaches merchants **after onboarding**, so the AI checks these exist rather than explaining how to apply. [2C2P confirmed]
+The skill reaches merchants **after onboarding**, so the AI checks these exist rather than explaining how to apply.
 **UAT and production are separate sets.** Every value below exists once for UAT and once for PRD.
 
 | # | Item | From | Notes | Where it goes |

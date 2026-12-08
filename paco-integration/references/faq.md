@@ -16,7 +16,7 @@ Answer from here first. "Unconfirmed" → say so, add to the PO question list.
 
 **What do I need from 2C2P?** API key, office ID, UAT/PRD IP allowlisting, PACO Portal access (PACO's public keys are a public download on the Integration page; UAT ones are built into the templates) to upload your public keys. → `authentication.md`, `jose.md`
 
-**Which header carries the API key?** `apiKey`. No `token` header and no Basic auth. [2C2P confirmed]
+**Which header carries the API key?** `apiKey`. No `token` header and no Basic auth.
 
 **Do I need encryption?** Production: yes, JOSE is mandatory. UAT: plain JSON is accepted on many accounts, so try it for your first test; HTTP 415 means your account needs JOSE in UAT too. Test with JOSE before production either way. → `jose.md`
 

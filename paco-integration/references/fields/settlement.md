@@ -1,6 +1,6 @@
 # Settlement: request (confirmed)
 
-`PUT {base}/api/2.0/settlement` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`PUT {base}/api/2.0/settlement` · API v2.0
 JOSE in production, plain JSON allowed in UAT (`../authentication.md`). Settlement models and when to settle: `../post-payment.md`.
 
 - **Only for offices on manual settlement.** On auto settlement, don't call it (`PC-B050055`).

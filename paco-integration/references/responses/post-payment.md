@@ -1,6 +1,6 @@
 # Void, settlement and refund responses: what to use (confirmed)
 
-API v2.0 · Confirmed by 2C2P (2026-11-24). General rules: `shared.md`. When to call each and request rules: `../post-payment.md`, `../fields/void.md`, `../fields/settlement.md`, `../fields/refund.md`.
+API v2.0. General rules: `shared.md`. When to call each and request rules: `../post-payment.md`, `../fields/void.md`, `../fields/settlement.md`, `../fields/refund.md`.
 All three: the result is directly under `data`. A failure is **HTTP 400** with only `apiResponse` (map the code with `../troubleshooting.md`). Empty fields are `null`.
 
 ## Void (`POST /void`) → HTTP 200

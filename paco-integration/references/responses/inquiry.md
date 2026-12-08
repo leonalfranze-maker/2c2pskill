@@ -1,6 +1,6 @@
 # Inquiry responses: what to use (confirmed)
 
-API v2.0 · Confirmed by 2C2P (2026-11-23). General rules: `shared.md`. Request rules: `../fields/inquiry-transactionstatus.md`, `../fields/inquiry-transactionlist.md`.
+API v2.0. General rules: `shared.md`. Request rules: `../fields/inquiry-transactionstatus.md`, `../fields/inquiry-transactionlist.md`.
 
 | Need | Use |
 |---|---|

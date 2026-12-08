@@ -5,7 +5,6 @@ Use this file to answer general questions and to pitch explanations at the user'
 **Source tags** used in every reference file:
 - **[DZ]** public Dev Zone (https://devzone.2c2p.com, index: https://devzone.2c2p.com/llms.txt)
 - **[UAT]** observed in a real UAT call
-- **[2C2P confirmed]** confirmed by 2C2P where the public docs were unclear
 - **Unconfirmed** not verified yet. Say so to the user and offer to add it to the PO question list.
 
 ## What PACO is
@@ -32,7 +31,7 @@ PACO is 2C2P's payment API platform ("Core Payment API"). A merchant's backend c
 **Trust rule (always tell the merchant):** the first message from PACO isn't the final answer. `/prePaymentUi` says "Success" when it has only created the page, and a notification or redirect is a first report. **Confirm with the Inquiry API from your server before fulfilling the order.** The browser redirect is display only and can be tampered with. → `notification.md`
 
 ## Architecture rules (always)
-- **The browser never calls PACO.** Frontend → merchant backend → PACO. Reasons: the API key must stay secret; production requires JOSE with the merchant's private keys; production requires the **server's** IP to be allowlisted. [DZ][2C2P confirmed]
+- **The browser never calls PACO.** Frontend → merchant backend → PACO. Reasons: the API key must stay secret; production requires JOSE with the merchant's private keys; production requires the **server's** IP to be allowlisted. [DZ]
 - Redirects to the Payment Page and back are normal page navigations. CORS doesn't apply to them.
 - Amount and currency come from the merchant's server-side order, never from the browser.
 
@@ -56,7 +55,7 @@ create ──► approved (A) ──capture/settlement──► settled (S) ─�
 failed (F) / pending (P) are other outcomes
 ```
 - **Void** = cancel an authorized payment that is **not settled yet**. After settlement, use **refund**.
-- **Settlement (capture)** is **auto** (PACO captures at the cut-off, the merchant does nothing) or **manual** (the merchant must call `/settlement`, or the payment stays approved but not captured). 2C2P sets the model per office channel. It's visible in the PACO Portal transaction details ("Settlement Model"), or ask the PO. [2C2P confirmed] → `post-payment.md`
+- **Settlement (capture)** is **auto** (PACO captures at the cut-off, the merchant does nothing) or **manual** (the merchant must call `/settlement`, or the payment stays approved but not captured). 2C2P sets the model per office channel. It's visible in the PACO Portal transaction details ("Settlement Model"), or ask the PO. → `post-payment.md`
 - Some wallet/QR (APM) payments are settled straight away, so they can't be voided. Use refund instead. [DZ]
 
 ## Glossary

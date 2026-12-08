@@ -6,7 +6,7 @@ Codes and meanings are from the Dev Zone. The **Action / Usual fix** columns are
 ## Before any HTTP response
 | Symptom | Cause | Action |
 |---|---|---|
-| TLS handshake reset / `ECONNRESET` / curl `(35) Connection reset by peer` to `*.demo-paco.2c2p.com` | source IP not allowlisted for UAT [2C2P confirmed] | Not a code problem. Run from the allowlisted machine/network. Otherwise send the server's public IP to the PO (draft email). |
+| TLS handshake reset / `ECONNRESET` / curl `(35) Connection reset by peer` to `*.demo-paco.2c2p.com` | source IP not allowlisted for UAT | Not a code problem. Run from the allowlisted machine/network. Otherwise send the server's public IP to the PO (draft email). |
 | Browser: `Failed to fetch` | the browser is calling PACO directly; the call failed on the network (often IP not allowlisted / VPN off) | Calling PACO from the browser is an architecture error anyway: the API key would be visible in the page, and production needs JOSE with private keys. Call PACO from the backend only. |
 | DNS failure (`ENOTFOUND`) | typo in base URL, or no internet / proxy | Check `PACO_BASE_URL`. |
 
@@ -30,7 +30,7 @@ Codes and meanings are from the Dev Zone. The **Action / Usual fix** columns are
 | `PC-B050001` / `PC-B050002` | pending / pending on external party | wait for the notification or inquire |
 | `PC-B050004` | invalid order number | 1–40 of `A–Z a–z 0–9 - _ +` only, no spaces/dots (`field-guide.md`) |
 | `PC-B050005` | invalid amount | `amount` > 0, matches `amountText` |
-| `PC-B050006` | invalid currency code | use the ISO 4217 **alphabetic** code (`THB`, not `764`), uppercase. If it's already alphabetic, the currency doesn't match your office's currency: check which currency your office uses, or ask the PO. [2C2P confirmed] |
+| `PC-B050006` | invalid currency code | use the ISO 4217 **alphabetic** code (`THB`, not `764`), uppercase. If it's already alphabetic, the currency doesn't match your office's currency: check which currency your office uses, or ask the PO. |
 | `PC-B050093` | decimal places / currency mismatch | `decimalPlaces` = ISO 4217 exponent |
 | `PC-B050007` / `08` / `09` | invalid card number / CVV / expiry | nonUi card fields |
 | `PC-B050085` / `PC-B050089` | invalid cardholder name | English letters and spaces only, not all digits |

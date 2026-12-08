@@ -1,6 +1,6 @@
 # /prePaymentUi response: what to use (confirmed)
 
-API v2.0 · Confirmed by 2C2P (2026-11-23). General rules (field names, nulls, dates): `shared.md`.
+API v2.0. General rules (field names, nulls, dates): `shared.md`.
 
 ## Result
 | Response | Means | Do |

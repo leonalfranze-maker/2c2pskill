@@ -1,6 +1,6 @@
 # Void: request (confirmed)
 
-`POST {base}/api/2.0/void` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`POST {base}/api/2.0/void` · API v2.0
 JOSE in production, plain JSON allowed in UAT (`../authentication.md`). When to void vs refund: `../post-payment.md`.
 
 - Void cancels the **full** amount. There's no partial void.

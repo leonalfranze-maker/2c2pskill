@@ -61,8 +61,8 @@ Required with airline data (Line1, City, PostCode, Country).
 | Title | `passengers[].title` | ≤ 10 |
 | First / given name, last name (as in passport) | `passengers[].firstName`, `lastName` | ≤ 64 each, **required** |
 | Email | `passengers[].email` | **required** in each passenger |
-| Mobile phone | `passengers[].mobileNo` | **country code + number without the leading 0**: `0830753193` in Thailand → `66830753193`. Always this format. [2C2P confirmed] |
-| "Primary contact" / the person who pays | `passengers[].isPurchaser` | `true` for the passenger who pays [2C2P confirmed] |
+| Mobile phone | `passengers[].mobileNo` | **country code + number without the leading 0**: `0830753193` in Thailand → `66830753193`. Always this format. |
+| "Primary contact" / the person who pays | `passengers[].isPurchaser` | `true` for the passenger who pays |
 | Gender | `passengers[].gender` | `F`, `M`, `X` |
 | Passport / ID number, document type | `passengers[].identificationNo`, `documentType` | ≤ 30 each |
 | Flight number, airline | `flightSegments[].marketingFlightNo`, `marketingAirlineCode` | 1–4 digits; 2-letter IATA code |
@@ -78,7 +78,7 @@ Full rules: `fields/prepaymentui.md` → Airline data.
 | Browser details | `deviceDetails` | collected automatically, never typed by the customer |
 
 ### Don't send (PACO doesn't use them)
-- **Loyalty / frequent flyer programme** details: PACO doesn't keep loyalty data. Skip them (the optional `frequentFlyer*` fields in `airlineData` are accepted but not needed). [2C2P confirmed]
+- **Loyalty / frequent flyer programme** details: PACO doesn't keep loyalty data. Skip them (the optional `frequentFlyer*` fields in `airlineData` are accepted but not needed).
 - Marketing / newsletter opt-ins, preferred notification channel (SMS, WhatsApp).
 - "I have no first name in my passport" and similar edge cases: ask your PO what to send; in UAT tests use a sample value (e.g. `FNU`) so the test passes.
 

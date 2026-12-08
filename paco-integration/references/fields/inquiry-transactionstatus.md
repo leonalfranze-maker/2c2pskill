@@ -1,6 +1,6 @@
 # Inquiry: transactionStatus: request (confirmed)
 
-`GET {base}/api/2.0/Inquiry/transactionStatus?orderNo=<orderNo>` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`GET {base}/api/2.0/Inquiry/transactionStatus?orderNo=<orderNo>` · API v2.0
 Use this call to **confirm a payment** before fulfilling the order. Response and how to read it: `../notification.md` → *Inquiry API*.
 
 - Header: `apiKey` only. No body, no `officeId`. Plain JSON in UAT and production (no JOSE). Send `Accept: application/json`.

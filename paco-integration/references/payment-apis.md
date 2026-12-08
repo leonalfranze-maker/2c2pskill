@@ -39,12 +39,12 @@ Every request is wrapped in `apiRequest`:
 | `transactionAmount.amount` | decimal > 0, e.g. `50.5`. No more decimals than `decimalPlaces`. `amount`, `amountText` and `decimalPlaces` must agree. |
 | `transactionAmount.amountText` | **exactly 12 digits**, amount in minor units, zero-padded: 50.50 → `000000005050` |
 | `transactionAmount.decimalPlaces` | per currency, see **`currencies.md`** (THB/USD **2**, JPY/KRW/VND **0**, BHD/KWD **3**). Mismatch → `PC-B050093`. |
-| `transactionAmount.currencyCode` | **ISO 4217 alphabetic code**, uppercase: `"THB"`, `"USD"`, `"JPY"`. **Not** the numeric code (`"764"` is rejected). It must also be a currency your office is set up for. Otherwise `PC-B050006`. [2C2P confirmed] |
+| `transactionAmount.currencyCode` | **ISO 4217 alphabetic code**, uppercase: `"THB"`, `"USD"`, `"JPY"`. **Not** the numeric code (`"764"` is rejected). It must also be a currency your office is set up for. Otherwise `PC-B050006`. |
 | `notificationUrls.*` | all 4 required, valid URLs (`PC-B050018` if invalid). `backendUrl` must be reachable by PACO from the internet. |
 
-The same amount rules (alphabetic currency, exponent, 12-digit `amountText`) apply to `settlementAmount` and `refundAmount`, which must use the **same currency as the original payment**. [2C2P confirmed]
+The same amount rules (alphabetic currency, exponent, 12-digit `amountText`) apply to `settlementAmount` and `refundAmount`, which must use the **same currency as the original payment**.
 
-### orderNo reuse [2C2P confirmed]
+### orderNo reuse
 `orderNo` must be unique within your **company**. Settlement, void, refund and inquiry all find the payment by `orderNo`. Whether you may reuse an `orderNo` depends on the latest state of the earlier payment with that number:
 
 | Earlier payment | Reuse the same `orderNo`? |
@@ -101,7 +101,7 @@ Full confirmed rules (card, 3DS, device data, DCC/MCP, merchant-initiated): **`f
 
 Responses:
 - **200**: **approved** (status `A` / `PA`) → `data.paymentResult` (approval code, masked card, PSP references). Still **confirm with the Inquiry API** before fulfilling the order.
-- **202**: everything else that was processed. `/nonUi` **never returns `paymentPage`**. [2C2P confirmed]
+- **202**: everything else that was processed. `/nonUi` **never returns `paymentPage`**.
   - `data.paymentIncompleteResult.aresACSChallenge` → **3DS challenge**: decode `challengeHtml` (Base64) and write it into the customer's browser.
   - `data.webPaymentResult` → **QR / wallet / deeplink**: send the customer to `webPaymentUrl` or show `content.extra.qrData`.
   - any other code → **declined / failed**: show `apiResponse.marketingDescription`. A decline is **not** a 4xx.
@@ -114,7 +114,7 @@ Responses:
 - If the merchant needs `/nonUi` with raw card data: they must be PCI DSS compliant and **agree it with 2C2P first** (add it to the PO email). 2C2P's exact requirement is **Unconfirmed**.
 - Never log or store card numbers or CVV. Generated code masks them.
 
-### 3DS with /nonUi [2C2P confirmed]
+### 3DS with /nonUi
 | Setup | What the merchant does |
 |---|---|
 | PACO handles 3DS (default) | Send card data + `request3dsFlag`. If a challenge is needed, PACO answers **HTTP 202** with `aresACSChallenge`: decode `challengeHtml` and write it into the customer's browser. Afterwards PACO redirects to your `confirmationUrl` / `failedUrl` and sends the notification. |
@@ -126,9 +126,9 @@ Errors: full/attempt ECI without CAVV → `PC-B050010`. `dsTransID` without vers
 `CC` (any card), `CC-VI` Visa, `CC-CA` Mastercard, `CC-AX` Amex, `CC-DC` Diners, `CC-DS` Discover, `CC-UP` UnionPay, `CC-JC` JCB, `IPP` installments, `QR`, `DEEPLINK`, `WALLET`, `OTC` (over the counter), `SSM` (ATM/kiosk), `WEBPAY`, `IMBANK` (i-banking), `EXT`.
 Full channel/agent list (Apple Pay, Google Pay, PromptPay QR, TrueMoney, …): **`payment-methods.md`** (copied from https://devzone.2c2p.com/docs/payment-type-channel-and-agent). How to choose: `business-concepts.md`.
 - A method must be **enabled on the office** to appear. Otherwise: `PC-B050092` (no channel/agent) or `PC-B050010` / `PC-B050035` (no route).
-- `availablePaymentTypes` in the prePaymentUi response = **what this payment can be paid with**: the office's methods filtered by this payment's currency, amount, expiry, purchase items and `preferredPaymentTypes`. Parent types are added too (`WALLET` alongside a specific wallet). It's reliable for "what can this customer use now", **not** for "everything my office has": a method can be missing just because it doesn't support this currency or amount. [2C2P confirmed]
+- `availablePaymentTypes` in the prePaymentUi response = **what this payment can be paid with**: the office's methods filtered by this payment's currency, amount, expiry, purchase items and `preferredPaymentTypes`. Parent types are added too (`WALLET` alongside a specific wallet). It's reliable for "what can this customer use now", **not** for "everything my office has": a method can be missing just because it doesn't support this currency or amount.
 - Sending a `paymentType` that isn't available → `PC-B051402` "Payment type not support" or `PC-B050035`.
-- **Enabling a new method** (wallet, QR, …) is done by 2C2P, not by the merchant. It goes through a **business review and a commercial agreement**. Contact your 2C2P account manager / PO (draft email). [2C2P confirmed]
+- **Enabling a new method** (wallet, QR, …) is done by 2C2P, not by the merchant. It goes through a **business review and a commercial agreement**. Contact your 2C2P account manager / PO (draft email).
 
 ## APM notes [DZ APM flow]
 - With prePaymentUi, if the office offers only one method and it's an APM, the Payment Page skips the selection step.

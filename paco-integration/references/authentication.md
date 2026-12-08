@@ -1,7 +1,7 @@
 # PACO authentication & connectivity
 
 Applies to the Payment API (`/api/2.0/Payment/prePaymentUi`, `/api/2.0/Payment/nonUi`).
-Sources: [Integration](https://devzone.2c2p.com/docs/integration-1), [/prePaymentUi spec](https://devzone.2c2p.com/reference/payviapaymentpage). Points marked *(2C2P confirmed)* were confirmed by 2C2P where the public docs were unclear.
+Sources: [Integration](https://devzone.2c2p.com/docs/integration-1), [/prePaymentUi spec](https://devzone.2c2p.com/reference/payviapaymentpage).
 
 ## What the merchant needs
 | Item | Where it comes from | Where it goes |
@@ -13,7 +13,7 @@ Sources: [Integration](https://devzone.2c2p.com/docs/integration-1), [/prePaymen
 
 Never put any of these values in source code, in this skill, or in chat.
 
-## Auth header: only `apiKey` *(2C2P confirmed)*
+## Auth header: only `apiKey`
 - Send `apiKey: <API key>` on every Payment API call, in UAT and PRD.
 - The Integration page also mentions a `token` header and BASIC HTTP auth. **Neither is used by the Payment API.** `token` and the API key are the same value. Don't send extra headers.
 - A missing or wrong `apiKey` gets the request rejected.
@@ -29,7 +29,7 @@ How to use this:
 2. Then switch to JOSE in UAT and pass the full test again.
 3. Only JOSE goes to production. Generated code must refuse plain JSON when `PACO_ENV=PRD`.
 
-## Network: UAT accepts allowlisted IPs only *(2C2P confirmed)*
+## Network: UAT accepts allowlisted IPs only
 - Symptom: `curl: (35) ... Connection reset by peer` during the TLS handshake to `core.demo-paco.2c2p.com` or `payment-api.demo-paco.2c2p.com`. No HTTP status is returned at all.
 - Meaning: the source IP isn't allowed in UAT. **It is not a code or JOSE problem.** Don't debug the payload.
 - Action: find the server's public egress IP (e.g. `curl https://ifconfig.me` run **on the server that will call PACO**) and send it to the merchant's 2C2P integration contact. Use the helpdesk ticket template.

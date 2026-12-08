@@ -1,6 +1,6 @@
 # What works: check this BEFORE building any feature
 
-Purpose: the merchant must know **before building** what works, what's limited and what 2C2P must enable first, so nobody builds something that turns out not to work. [2C2P confirmed]
+Purpose: the merchant must know **before building** what works, what's limited and what 2C2P must enable first, so nobody builds something that turns out not to work.
 Keep it short with the user: say whether it works, what the limit is, and whether to ask 2C2P. Don't explain why.
 
 Legend: ✅ works · ⚠️ works with a limit · ❌ not available · ❓ not verified (treat as "ask 2C2P before building")

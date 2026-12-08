@@ -1,6 +1,6 @@
 # /prePaymentUi: request fields (confirmed)
 
-`POST {base}/api/2.0/Payment/prePaymentUi` · API v2.0 · Rules confirmed by 2C2P (2026-11-23). Where the Dev Zone differs, follow this table.
+`POST {base}/api/2.0/Payment/prePaymentUi` · API v2.0 Where the Dev Zone differs, follow this table.
 Shared fields (envelope, `orderNo`, amounts, dates, `userDefined`): also see `../field-guide.md`.
 
 **General rules**

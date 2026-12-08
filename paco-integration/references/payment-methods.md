@@ -293,7 +293,6 @@ Send `paymentType` = `WEBPAY`, `channelCode` = the channel, **`agentCode` = the 
 | `WEBPAY` | `INYES` | YES Bank |
 
 ## Deep link
-(The Dev Zone shows the bank names of `THSCB` and `THKTB` swapped in this table; the names here match the codes used everywhere else.)
 Send `paymentType` = `DEEPLINK`, `channelCode` = the channel, **`agentCode` = the bank/provider** below.
 
 | `channelCode` | `agentCode` | Agent (bank / provider) |

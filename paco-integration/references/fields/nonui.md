@@ -1,6 +1,6 @@
 # /nonUi: request fields (confirmed)
 
-`POST {base}/api/2.0/Payment/nonUi` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`POST {base}/api/2.0/Payment/nonUi` · API v2.0
 **Every field that also exists in `/prePaymentUi` follows `prepaymentui.md`** (core, URLs, tokenization, installments, recurring, payer, billing, purchase items, airline). This file covers what's different or only in nonUi. Saved cards differ: with `tokenizeFlag` `Y`, **send `tokenizeDetails.tokenRef` to pay with a saved card**, or leave it out to create a new token from the card details. `F` always creates a new token and is rejected if the card already has one. Flow: `../business-concepts.md` → Tokenization. Shared fields: `../field-guide.md`.
 A wrong format or length usually returns `PC-B051800`, naming the field.
 
@@ -38,7 +38,7 @@ PACO uses your 3DS result **only when all four are sent:** `dsTransID` + `eciVal
 | `xidValue` | as returned | |
 
 ## Device data for 3DS (`deviceDetails`)
-**The merchant's system collects these automatically** from the customer's browser (and the request headers) and sends them. **The customer never types anything.** [2C2P confirmed]
+**The merchant's system collects these automatically** from the customer's browser (and the request headers) and sends them. **The customer never types anything.**
 Send all of them on browser payments: missing values are filled with defaults, which may lead to more declines or challenges.
 | Field | Rule | Do this |
 |---|---|---|

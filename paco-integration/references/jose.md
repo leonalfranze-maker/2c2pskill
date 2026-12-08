@@ -11,12 +11,12 @@ Required in **production** for every Payment, Void, Settlement, Refund and Trans
 | PACO **encryption** public key | from 2C2P | encrypt requests (JWE) |
 | PACO **signing** public key | from 2C2P | verify responses & notifications |
 
-- The merchant generates **two RSA 4096** key pairs (signing, encryption). Private keys in **PKCS#8**, public keys in **X.509 (SPKI)**. The public keys go to 2C2P/Portal as **Base64 of the DER SubjectPublicKeyInfo** (the PEM body without the `-----BEGIN/END PUBLIC KEY-----` lines). Keep the private keys secret. [DZ][2C2P confirmed]
+- The merchant generates **two RSA 4096** key pairs (signing, encryption). Private keys in **PKCS#8**, public keys in **X.509 (SPKI)**. The public keys go to 2C2P/Portal as **Base64 of the DER SubjectPublicKeyInfo** (the PEM body without the `-----BEGIN/END PUBLIC KEY-----` lines). Keep the private keys secret. [DZ]
 - **Naming on Dev Zone:** PACO's own keys are called "**PGW**'s encryption / signing public key". PGW = the PACO side, i.e. `PACO_ENCRYPTION_PUBLIC_KEY` / `PACO_SIGNING_PUBLIC_KEY`. They are **not** the merchant's keys, and they don't replace them: the merchant still signs with its own signing private key and decrypts with its own encryption private key. [DZ]
 - PACO's public keys are **public downloads** on the Integration page: `2C2P-JOSE-Key-UAT.zip` / `2C2P-JOSE-Key-PRD.zip`, no password. Each zip has `PACO Encryption Public.txt` → `PACO_ENCRYPTION_PUBLIC_KEY` and `PACO Signing Public.txt` → `PACO_SIGNING_PUBLIC_KEY` (one line of Base64, X.509/SPKI, RSA 4096). The **UAT** keys are built into the HTML pages and the Node template, so in UAT the merchant only needs its own two key pairs. [DZ]
 - Key IDs (`kid`) published on the Integration page: UAT `7664a2ed0dee4879bdfca0e8ce1ac313`, PRD `19f84b5655f04e25a99b09f1ee2fac78`. [DZ]
 
-## Request: JWE( JWS( claims ) ) [DZ][2C2P confirmed]
+## Request: JWE( JWS( claims ) ) [DZ]
 1. **Inner JWS (a signed JWT)**, signed with the merchant **signing** private key, `alg` **PS256**. Claims:
    | Claim | Value |
    |---|---|
@@ -35,7 +35,7 @@ Required in **production** for every Payment, Void, Settlement, Refund and Trans
    - **`Accept: application/jose`**: PACO decides the response format from `Accept`. Without it you may get plain JSON back.
    - `apiKey: <API key>`
 
-## Response / notification [DZ][2C2P confirmed]
+## Response / notification [DZ]
 1. Decrypt the JWE with the merchant **encryption** private key (`RSA-OAEP` / `A128CBC-HS256`).
 2. Verify the JWS with the PACO **signing** public key, **PS256**. The JWS header carries PACO's `kid`.
 3. Check `iss` = `"PacoIssuer"` and `aud` = your API key.
@@ -44,7 +44,7 @@ Required in **production** for every Payment, Void, Settlement, Refund and Trans
 - If PACO can't decrypt or validate a request, it answers with `application/json` (not JOSE) and an error code.
 
 ## Old field and path names
-The v2.0 renames (`/nonUI` → `/nonUi`, `/prePaymentUI` → `/prePaymentUi`, `notificationURLs` → `notificationUrls`) are backward compatible: old spellings are still accepted. Use the new names in new code. Some responses still use `notificationURLs`, so read both. [2C2P confirmed]
+The v2.0 renames (`/nonUI` → `/nonUi`, `/prePaymentUI` → `/prePaymentUi`, `notificationURLs` → `notificationUrls`) are backward compatible: old spellings are still accepted. Use the new names in new code. Some responses still use `notificationURLs`, so read both.
 
 The official sample code (C#, PHP, Java) is linked from the Integration page. Prefer the skill's tested Node template.
 

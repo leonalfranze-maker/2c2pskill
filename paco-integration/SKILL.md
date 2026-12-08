@@ -69,7 +69,7 @@ These protect the merchant's money, their customers' card data and their credent
 | **Mapping the merchant's own data** (screenshot, form, DB columns, JSON) to PACO fields, "what else should I send?", sample payloads for both APIs | `references/data-mapping.md` |
 | **Making sample pages look like the merchant's site** (from a screenshot or a link) | `references/match-merchant-ui.md` |
 | **How to fill common fields** (envelope, orderNo, texts, amounts, dates, URLs) | `references/field-guide.md` |
-| Every request field per API, confirmed by 2C2P: limits, required when, what to send / leave out, error codes | `references/fields/<api>.md` (prepaymentui, nonui, inquiry-transactionstatus, inquiry-transactionlist, void, settlement, refund) |
+| Every request field per API: limits, required when, what to send / leave out, error codes | `references/fields/<api>.md` (prepaymentui, nonui, inquiry-transactionstatus, inquiry-transactionlist, void, settlement, refund) |
 | Backend notification, **Inquiry**, redirect, status/step codes, final states | `references/notification.md` |
 | **Reading any response**: result from `responseCode`, exact field names, what to store, how to explain a result to the user | `references/responses/shared.md` |
 | What to use / store / ignore from each API's response | `references/responses/<api>.md` (prepaymentui, nonui, inquiry, post-payment) |

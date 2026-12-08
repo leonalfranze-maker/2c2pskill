@@ -9,7 +9,7 @@ Status and step codes: `notification.md`.
 | Settlement (capture) | `PUT /api/2.0/settlement` | approved, step `PA`, **manual model only** | https://devzone.2c2p.com/reference/capture |
 | Refund | `POST /api/2.0/Refund/refund` | **settled** (step `ST`) | https://devzone.2c2p.com/reference/refund |
 
-## Settlement model: auto or manual [2C2P confirmed]
+## Settlement model: auto or manual
 2C2P sets a **settlement model** on the office's payment channel. There are two. The merchant can't change it through the API.
 
 | Model | What the merchant does | What happens |
@@ -22,11 +22,11 @@ Status and step codes: `notification.md`.
 - In the PACO Portal, transaction details show a **"Settlement Model"** field: "Auto Settlement" or "Manual Settlement".
 - Most reliable: ask 2C2P (the PO). Add it to the go-live checklist.
 
-**After a manual settlement call**, the payment is usually **`A` / `PS`** (capture accepted, pending for settlement) and moves to `S` / `ST` later in the settlement batch. Some acquirer connections go to `ST` straight away. At `PS` the capture is accepted: **don't settle again** (`PC-B050057`). Void is still possible. Follow `PS` → `ST` by inquiry. [2C2P confirmed]
+**After a manual settlement call**, the payment is usually **`A` / `PS`** (capture accepted, pending for settlement) and moves to `S` / `ST` later in the settlement batch. Some acquirer connections go to `ST` straight away. At `PS` the capture is accepted: **don't settle again** (`PC-B050057`). Void is still possible. Follow `PS` → `ST` by inquiry.
 
 **Don't wait too long.** How long a card authorization stays valid is set by the card scheme / acquirer. Settle as soon as the goods/service are confirmed. Ask 2C2P whether your office settles unsettled manual payments automatically after a number of days, and how many.
 
-### Settlement request [DZ][2C2P confirmed]
+### Settlement request [DZ]
 - Required: `apiRequest`, `officeId` (the payment's office), `orderNo`, `settlementAmount`. Full rules: `fields/settlement.md`.
 - `settlementAmount`: > 0, same currency as the payment, **not more than the approved amount**.
 - **One settlement call per payment.** A second one → `PC-B050057`. A partial settlement is final: the rest can't be captured later.
@@ -46,18 +46,18 @@ Status and step codes: `notification.md`.
 | `PC-B050074` | partial settlement for IPP not allowed |
 | `PC-B054506` | settlement items don't add up to the settlement amount (or empty `settlementItems`) |
 
-## Void [DZ][2C2P confirmed]
+## Void [DZ]
 - Allowed only while the payment is approved and not settled (step `PA` or `PS`). After settlement → **refund**.
-- **Always the full amount.** There's no partial void: `voidAmount` / `voidItems` are ignored. For part of the money, settle less (manual model) or refund after settlement. [2C2P confirmed]
+- **Always the full amount.** There's no partial void: `voidAmount` / `voidItems` are ignored. For part of the money, settle less (manual model) or refund after settlement.
 - Body: `apiRequest` + **`orderNo`** (simplest) **or** `paymentId` (= `controllerInternalID` exactly as returned, no dashes). `officeId`, `productDescription` and `issuerApprovalCode` aren't needed. Full rules: `fields/void.md`.
 - Success = HTTP 200 with status `V` / step `VD`: **final**, there's no pending void. A declined void is HTTP 400 (`PC-B050032`). On a 400 or a timeout, **inquire before retrying** (rarely the void went through anyway).
 - Errors: not found (`PC-B050013`), not approved yet (`PC-B050045`), failed (`PC-B050046`), **already settled, use refund** (`PC-B050047`), already refunded/voided (`PC-B050048`), not voidable (`PC-B050049`), during settlement processing (`PC-B050060`, retry later).
 - Some wallet/QR payments are settled straight away, so they can't be voided. Use refund.
 
-## Refund [DZ][2C2P confirmed]
+## Refund [DZ]
 Allowed only for **settled** payments (step `ST`). For an approved, not-yet-settled payment, **void** instead.
 
-> **Refunds by API are OFF by default.** 2C2P must enable them on the merchant's company first, otherwise every call returns `PC-B050096`. Confirm this **before** building any refund feature. [2C2P confirmed]
+> **Refunds by API are OFF by default.** 2C2P must enable them on the merchant's company first, otherwise every call returns `PC-B050096`. Confirm this **before** building any refund feature.
 
 ### Request
 | Field | Rule |
@@ -87,7 +87,7 @@ Full rules: `fields/refund.md`.
 - Missing or incomplete → `PC-B050039` "Invalid Local Maker data".
 
 ### Response
-**Accept HTTP 200 and 202 alike and decide by `data.paymentStatusInfo.paymentStep`**: an unfinished refund can come back as 200 too. [2C2P confirmed]
+**Accept HTTP 200 and 202 alike and decide by `data.paymentStatusInfo.paymentStep`**: an unfinished refund can come back as 200 too.
 
 | `paymentStep` (status) | Meaning | What to do |
 |---|---|---|

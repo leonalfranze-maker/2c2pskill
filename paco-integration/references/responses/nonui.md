@@ -1,6 +1,6 @@
 # /nonUi response: what to use (confirmed)
 
-API v2.0 · Confirmed by 2C2P (2026-11-23). General rules (field names, nulls, dates): `shared.md`.
+API v2.0. General rules (field names, nulls, dates): `shared.md`.
 
 ## Which result is it?
 `/nonUi` **never returns `paymentPage`** (it's always `null`). Tell the cases apart like this:
@@ -38,7 +38,7 @@ Most field problems found during processing come back as a **202 failure**, not 
 ## 3DS challenge (HTTP 202 + `aresACSChallenge`)
 | Field | Use |
 |---|---|
-| `challengeHtml` | **Main way.** Base64 of a complete HTML page from the bank's 3DS server. **Decode it and show it as a full page in the customer's browser** (not in an iframe). [2C2P confirmed] It posts to the bank, the customer enters the OTP. If the form doesn't submit by itself, submit the form named `creqForm`. |
+| `challengeHtml` | **Main way.** Base64 of a complete HTML page from the bank's 3DS server. **Decode it and show it as a full page in the customer's browser** (not in an iframe). It posts to the bank, the customer enters the OTP. If the form doesn't submit by itself, submit the form named `creqForm`. |
 | `acsURL`, `rawCreq`, `threeDSSessionData` | only if you build your own form: POST `creq` = `rawCreq` and `threeDSSessionData` to `acsURL` from the customer's browser |
 | `cReq` | deprecated (same as `challengeHtml`): ignore |
 | `transStatus` | `C` = challenge required. Informational. |

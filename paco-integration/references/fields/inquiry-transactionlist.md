@@ -1,6 +1,6 @@
 # Inquiry: transactionList: request (confirmed)
 
-`POST {base}/api/2.0/Inquiry/transactionList` · API v2.0 · Rules confirmed by 2C2P (2026-11-23).
+`POST {base}/api/2.0/Inquiry/transactionList` · API v2.0
 Use it for **reports and reconciliation** (lists of payments). To confirm one payment, use `transactionStatus` instead: `transactionList` can lag a little.
 Same body format rules as the payment APIs: **JOSE in production**, plain JSON allowed in UAT (`../authentication.md`).
 

@@ -58,7 +58,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | `request3dsFlag` | `N` | fixed |
 | `creditCardDetails.cardNumber` | full card number, digits only | UATP |
 | `creditCardDetails.cardExpiryMMYY` | real expiry `MMYY`. **Dummy if unknown:** request month + 4 years (Dec 2026 → `1230`) | UATP / dummy |
-| `creditCardDetails.cvvCode` | **`123` (dummy, always)**. UATP has no CVV; the office doesn't check it (CVV bypass), but the field must be there and not empty, or the payment fails. [2C2P confirmed for UATP] | fixed / dummy |
+| `creditCardDetails.cvvCode` | **`123` (dummy, always)**. UATP has no CVV; the office doesn't check it (CVV bypass), but the field must be there and not empty, or the payment fails. | fixed / dummy |
 | `transactionAmount` | THB, 2 decimals, 12-digit `amountText` | UATP |
 | `notificationUrls.*` | four HTTPS URLs on UATP's domain. No browser is involved, so the three redirect URLs only need to be valid; `backendUrl` must answer HTTP 200 at once (JOSE body in production) | UATP |
 | `purchaseItemize[]` | **Required on every payment**: the office's payment routing is set up for `ticket` items, so a payment without an item gets `PC-B050035`. **Exactly one `ticket` item** for the whole payment (each item type may appear only once, else `PC-B050087`): `purchaseItemType` `ticket`, `purchaseItemDescription` `Ticket <ticket no>` (several tickets: list all the numbers in this one description, ≤ the description limit: agreed with 2C2P), `purchaseItemPrice` = the total (THB) | UATP |
