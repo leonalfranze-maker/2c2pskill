@@ -328,7 +328,13 @@ const PacoJose = (() => {
     return { privatePem: pem('PRIVATE KEY', priv), publicPem: pem('PUBLIC KEY', pub), publicBase64: bytesToB64(pub) };
   }
 
-  return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: '7664a2ed0dee4879bdfca0e8ce1ac313' };
+  // PACO's UAT public keys: public download on https://devzone.2c2p.com/docs/integration-1 (2C2P-JOSE-Key-UAT.zip)
+  const UAT_PACO_KEYS = {
+    kid: '7664a2ed0dee4879bdfca0e8ce1ac313',
+    encryption: 'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAviq4wrTmVMkRHouiHLUonJ1d6ss6nNreJ0JWpLwmTwAM7l35g8AFIvE8PqwWevtjuil9JZ1T1zwQTP8aM3s5/RzX5yFIhec/O14jib7Nmi4jACeJqDlHsnYzeCPw8WOhgmxWKHcORNLpn68jgnhLrKwh3Mooz/hXtIwGuNe/pYU7i/QaiuOjtmIcQ3yxJWjiHsllaogobZjbwMzwhp1fJ6ELmZp0FJvDrE8dn4UU9yzPFNzQ4gJzJAS/JKLXjfDw5mDQdw80vbzYuxksU0bc/3+DwY6hqaVJsP2AST7dCTR1wYzevzPxp0HMDmz1Ia/hSrmTPRhSa0qvxHMriVHUJvJeLTNI3cWM0RI9ukR7/v6vcf8ZwOZ+u7w4YfLpPCQFN7zGUN9Hho0pWBVYOstqsF5h/ZgBOlEHgSYY3CJdscV1+vKUvmFPiwkOdVxhc571RX56o+V71ZIGjXeYeqd3KNnND1JNsOn4hRPbk8Cl0e8CfZnEePfqtbFQGrzRU3GvSXscMb51TlvZu9i0toJdIJ4DiOCkUlB2sDI4x7N9ROOEbAD8uv68/jZqTM2paUNRN7Xvaa2LUCis3acadiyLt0tpuOT0sY2OejhLJshwNfTfc67gdtCJ3diddZWkXYpBgkMhuVj3TSx85sUklbGGJkzkwNsC0JhMSo7ZqbYxczECAwEAAQ==',
+    signing: 'MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAkEOCDQxCbyv/n1jadyDDL9KLRddF7W2eVNf7GwVeqlq3CVor0QHiU+yweO3b622NZAPDBy/GFeJJH5lwdJUbYojFWtHUqYN7/HoTHF50KhAbLMhnllsULuyVgG1l3m9xSjRJtQSaIZP5jF4LSM+m69Xd7U2qoTczMOaNZ36yWZzxN/OUQMjb2cWeZCLhVPf6zJwA35kC57NK2n1DDvvyFvLnh9gBd8EOkJuT9us1r01Ya3XpFHhXy1fTg9bmWXDMwMm5stnhmGOF2d6Uv4rYGqk67nRzX0ZEGrWW6X0tzeQESkQShx0algKIXeM/2RBfit1QHDHhI70CYTqt1eG05Cpr5u7FdvD4pk8fqfW8xJsmoZisQNQnov0oriUqrB1wZvWL8+calfoX0nxWMVlP37LspA6O2+dlnjFxpDQSjnfWVFyS6fKvr8jXWI6KG6L11J+yAXY4KjqGK+wEnH2yf8tK8NLkIAWNstlUQrycEkk4mP6ElKwkOMpRND0ArG1cG0uMx+VXd1vrWG6UePa+GHmgHbgLSkjI3hpz3wbpE5cbp73dbIgryeC0AeLY7kKDt7pMQpkg3gNxcvTGXjZYc1TQ5siuD1RBJUR5Lv/P8jjyQnB4D67AEuL1pw5acKQ3tfOEF+iuzzzV5zeSj5T5rYR1GpuPOqTz97AWSxawDUsCAwEAAQ==',
+  };
+  return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: UAT_PACO_KEYS.kid, UAT_PACO_KEYS };
 })();
 
 // PACO credentials panel for the HTML testers: values come ONLY from the merchant's credentials file
@@ -346,8 +352,9 @@ PACO_API_KEY=
 PACO_OFFICE_ID=
 PACO_CURRENCY=THB
 
-# JOSE. PACO's key ID and public keys (from 2C2P, UAT)
-PACO_KEY_ID=7664a2ed0dee4879bdfca0e8ce1ac313
+# JOSE. PACO's key ID and public keys: leave empty in UAT, this page uses PACO's public UAT keys
+# from the Dev Zone Integration page (2C2P-JOSE-Key-UAT.zip). Production keys: from 2C2P.
+PACO_KEY_ID=
 PACO_ENCRYPTION_PUBLIC_KEY=
 PACO_SIGNING_PUBLIC_KEY=
 # Your private keys for UAT tests (one line, Base64 or PEM with \\n). Production keys stay on your server only.
@@ -422,13 +429,21 @@ PACO_UAT_PLAIN_JSON=false
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">API key</td><td>${mask(k)}${keyNote} <button class="small" type="button" data-c="eye" style="padding:1px 8px">${reveal ? 'Hide' : 'Show'}</button></td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Office ID</td><td>${mask(o)}</td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO key ID (kid)</td><td>${env.PACO_KEY_ID ? `<code>${esc(env.PACO_KEY_ID)}</code>` : has('')}</td></tr>
-          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO public keys (encryption · signing)</td><td>${has(env.PACO_ENCRYPTION_PUBLIC_KEY)} · ${has(env.PACO_SIGNING_PUBLIC_KEY)}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO public keys (encryption · signing)</td><td>${has(env.PACO_ENCRYPTION_PUBLIC_KEY)} · ${has(env.PACO_SIGNING_PUBLIC_KEY)}${env.__builtin?.includes('PACO_ENCRYPTION_PUBLIC_KEY') ? ' <span class="hint">(built-in UAT keys from Dev Zone)</span>' : ''}</td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Your private keys (signing · encryption)</td><td>${has(env.MERCHANT_SIGNING_PRIVATE_KEY)} · ${has(env.MERCHANT_ENCRYPTION_PRIVATE_KEY)}</td></tr>
         </table>`;
       const eye = q('eye'); if (eye) eye.onclick = () => { reveal = !reveal; show(); };
       q('file').textContent = name ? `Loaded: ${name}${handle ? '' : ' (read-only copy: Save downloads a new file)'}` : 'No file loaded yet.';
     }
-    function apply(newText, newName) { text = newText; name = newName; env = parseEnv(text); show(); onChange(env, name); }
+    // UAT: PACO's public keys and key ID are published on Dev Zone, so they are built in when the file leaves them empty
+  function withDefaults(e) {
+    e.__builtin = [];
+    if ((e.PACO_ENV || 'UAT').toUpperCase() !== 'UAT') return e;
+    const d = PacoJose.UAT_PACO_KEYS;
+    for (const [k, v] of [['PACO_KEY_ID', d.kid], ['PACO_ENCRYPTION_PUBLIC_KEY', d.encryption], ['PACO_SIGNING_PUBLIC_KEY', d.signing]]) if (!e[k]) { e[k] = v; e.__builtin.push(k); }
+    return e;
+  }
+  function apply(newText, newName) { text = newText; name = newName; env = withDefaults(parseEnv(text)); show(); onChange(env, name); }
 
     async function openFile() {
       if (canPick) {

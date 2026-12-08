@@ -37,8 +37,6 @@ Thank you,
 
 **JOSE keys**
 ```
-- Please send PACO's <UAT|PRD> encryption and signing public keys and the key ID (kid),
-  or the password for the key archive linked on the Dev Zone Integration page.
 - Our public keys (Base64 DER SubjectPublicKeyInfo) are attached / uploaded in the Portal:
   signing: <attached>, encryption: <attached>
 ```

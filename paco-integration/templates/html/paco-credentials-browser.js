@@ -13,8 +13,9 @@ PACO_API_KEY=
 PACO_OFFICE_ID=
 PACO_CURRENCY=THB
 
-# JOSE. PACO's key ID and public keys (from 2C2P, UAT)
-PACO_KEY_ID=7664a2ed0dee4879bdfca0e8ce1ac313
+# JOSE. PACO's key ID and public keys: leave empty in UAT, this page uses PACO's public UAT keys
+# from the Dev Zone Integration page (2C2P-JOSE-Key-UAT.zip). Production keys: from 2C2P.
+PACO_KEY_ID=
 PACO_ENCRYPTION_PUBLIC_KEY=
 PACO_SIGNING_PUBLIC_KEY=
 # Your private keys for UAT tests (one line, Base64 or PEM with \\n). Production keys stay on your server only.
@@ -89,13 +90,21 @@ PACO_UAT_PLAIN_JSON=false
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">API key</td><td>${mask(k)}${keyNote} <button class="small" type="button" data-c="eye" style="padding:1px 8px">${reveal ? 'Hide' : 'Show'}</button></td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Office ID</td><td>${mask(o)}</td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO key ID (kid)</td><td>${env.PACO_KEY_ID ? `<code>${esc(env.PACO_KEY_ID)}</code>` : has('')}</td></tr>
-          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO public keys (encryption · signing)</td><td>${has(env.PACO_ENCRYPTION_PUBLIC_KEY)} · ${has(env.PACO_SIGNING_PUBLIC_KEY)}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO public keys (encryption · signing)</td><td>${has(env.PACO_ENCRYPTION_PUBLIC_KEY)} · ${has(env.PACO_SIGNING_PUBLIC_KEY)}${env.__builtin?.includes('PACO_ENCRYPTION_PUBLIC_KEY') ? ' <span class="hint">(built-in UAT keys from Dev Zone)</span>' : ''}</td></tr>
           <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Your private keys (signing · encryption)</td><td>${has(env.MERCHANT_SIGNING_PRIVATE_KEY)} · ${has(env.MERCHANT_ENCRYPTION_PRIVATE_KEY)}</td></tr>
         </table>`;
       const eye = q('eye'); if (eye) eye.onclick = () => { reveal = !reveal; show(); };
       q('file').textContent = name ? `Loaded: ${name}${handle ? '' : ' (read-only copy: Save downloads a new file)'}` : 'No file loaded yet.';
     }
-    function apply(newText, newName) { text = newText; name = newName; env = parseEnv(text); show(); onChange(env, name); }
+    // UAT: PACO's public keys and key ID are published on Dev Zone, so they are built in when the file leaves them empty
+  function withDefaults(e) {
+    e.__builtin = [];
+    if ((e.PACO_ENV || 'UAT').toUpperCase() !== 'UAT') return e;
+    const d = PacoJose.UAT_PACO_KEYS;
+    for (const [k, v] of [['PACO_KEY_ID', d.kid], ['PACO_ENCRYPTION_PUBLIC_KEY', d.encryption], ['PACO_SIGNING_PUBLIC_KEY', d.signing]]) if (!e[k]) { e[k] = v; e.__builtin.push(k); }
+    return e;
+  }
+  function apply(newText, newName) { text = newText; name = newName; env = withDefaults(parseEnv(text)); show(); onChange(env, name); }
 
     async function openFile() {
       if (canPick) {

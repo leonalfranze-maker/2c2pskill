@@ -13,7 +13,7 @@ Required in **production** for every Payment, Void, Settlement, Refund and Trans
 
 - The merchant generates **two RSA 4096** key pairs (signing, encryption). Private keys in **PKCS#8**, public keys in **X.509 (SPKI)**. The public keys go to 2C2P/Portal as **Base64 of the DER SubjectPublicKeyInfo** (the PEM body without the `-----BEGIN/END PUBLIC KEY-----` lines). Keep the private keys secret. [DZ][2C2P confirmed]
 - **Naming on Dev Zone:** PACO's own keys are called "**PGW**'s encryption / signing public key". PGW = the PACO side, i.e. `PACO_ENCRYPTION_PUBLIC_KEY` / `PACO_SIGNING_PUBLIC_KEY`. They are **not** the merchant's keys, and they don't replace them: the merchant still signs with its own signing private key and decrypts with its own encryption private key. [DZ]
-- PACO's public keys are Base64 RSA public keys from 2C2P (UAT / PRD zip files on the Integration page, password from 2C2P). [DZ]
+- PACO's public keys are **public downloads** on the Integration page: `2C2P-JOSE-Key-UAT.zip` / `2C2P-JOSE-Key-PRD.zip`, no password. Each zip has `PACO Encryption Public.txt` → `PACO_ENCRYPTION_PUBLIC_KEY` and `PACO Signing Public.txt` → `PACO_SIGNING_PUBLIC_KEY` (one line of Base64, X.509/SPKI, RSA 4096). The **UAT** keys are built into the HTML pages and the Node template, so in UAT the merchant only needs its own two key pairs. [DZ]
 - Key IDs (`kid`) published on the Integration page: UAT `7664a2ed0dee4879bdfca0e8ce1ac313`, PRD `19f84b5655f04e25a99b09f1ee2fac78`. [DZ]
 
 ## Request: JWE( JWS( claims ) ) [DZ][2C2P confirmed]

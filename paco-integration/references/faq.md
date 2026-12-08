@@ -14,7 +14,7 @@ Answer from here first. "Unconfirmed" → say so, add to the PO question list.
 
 **Can my website (JavaScript) call PACO directly?** No. Your frontend calls your backend, and your backend calls PACO. The API key and private keys must stay on the server, and production only accepts your server's allowlisted IP. → `overview.md`
 
-**What do I need from 2C2P?** API key, office ID, UAT/PRD IP allowlisting, PACO public keys (+ zip password), PACO Portal access to upload your public keys. → `authentication.md`, `jose.md`
+**What do I need from 2C2P?** API key, office ID, UAT/PRD IP allowlisting, PACO Portal access (PACO's public keys are a public download on the Integration page; UAT ones are built into the templates) to upload your public keys. → `authentication.md`, `jose.md`
 
 **Which header carries the API key?** `apiKey`. No `token` header and no Basic auth. [2C2P confirmed]
 
