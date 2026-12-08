@@ -9,8 +9,8 @@
   Based on the skill's templates/html/paco-tester.html, set up for UATP One's flow:
   /Payment/nonUi (server-to-server airline card payment, no 3DS, no CVV) + Inquiry + Void + Refund.
 
-  !! This file contains your UAT API key and office ID (filled in from customer/credentials.env).
-  !! It is a *.local.html file: do NOT share it, commit it, upload it or attach it to an email/ticket.
+  This file holds NO credentials. Click "Open credentials.env" in the page and pick
+  paco-integration/customer/credentials.env (never share that file).
 
   Plain JSON = UAT testing only. Production requires JOSE, sent from your server (never from a browser).
   The real integration calls PACO from UATP's allowlisted server, not from a browser page like this one.
@@ -72,40 +72,21 @@
 <body>
 <main>
   <h1>UATP One · PACO UAT tester</h1>
-  <p class="sub">Send a <b>/nonUi</b> airline card payment with your profile's data, then check it with <b>Inquiry</b>, and try <b>Void</b> and <b>Refund</b>. UAT sandbox, JOSE (signed + encrypted in this browser), for testing only. <b>Contains your UAT credentials: don't share this file.</b></p>
+  <p class="sub">Send a <b>/nonUi</b> airline card payment with your profile's data, then check it with <b>Inquiry</b>, and try <b>Void</b> and <b>Refund</b>. UAT sandbox, JOSE (signed + encrypted in this browser), for testing only. Your credentials stay in <code>credentials.env</code>: this page holds none.</p>
 
   <section class="card">
-    <h2>1 · Connection <span><input id="envFile" type="file" accept=".env,text/plain" class="hidden"><button class="small" id="loadEnv" type="button">Load credentials.env</button></span></h2>
-    <div class="grid">
-      <div><label for="baseUrl">Base URL</label><input id="baseUrl" value="https://core.demo-paco.2c2p.com/api/2.0" readonly></div>
-      <div><label for="apiKey">API key <span class="pill">from credentials.env</span></label><input id="apiKey" type="password" autocomplete="off" value="__PACO_API_KEY__"></div>
-      <div><label for="officeId">Office ID <span class="pill">from credentials.env</span></label><input id="officeId" type="password" autocomplete="off" value="__PACO_OFFICE_ID__"></div>
-    </div>
-    <p class="hint" style="margin-top:10px">Run this on the computer / network whose IP 2C2P allowlisted for UAT. Otherwise the connection is reset before PACO answers (not a code problem).</p>
+    <h2>1 · Connection <span class="pill">UAT</span></h2>
+    <p class="field-hint" style="margin-top:0">API key, office ID and JOSE keys come <b>only from <code>paco-integration/customer/credentials.env</code></b>. Click <b>📂 Open credentials.env</b> and pick that file, or <b>✎ Edit</b> to change it like in Notepad. Nothing is typed into this page or saved in it.</p>
+    <div id="creds"></div>
+    <!-- filled ONLY from customer/credentials.env (never typed here) -->
+    <input type="hidden" id="apiKey"><input type="hidden" id="officeId"><input type="hidden" id="kid">
+    <textarea class="hidden" id="kPacoEnc"></textarea><textarea class="hidden" id="kPacoSig"></textarea><textarea class="hidden" id="kMerSig"></textarea><textarea class="hidden" id="kMerEnc"></textarea>
     <div class="grid" style="margin-top:12px">
+      <div><label for="baseUrl">Base URL</label><input id="baseUrl" value="https://core.demo-paco.2c2p.com/api/2.0" readonly></div>
       <div><label for="fmt">Message format</label>
         <select id="fmt"><option value="jose">JOSE: signed + encrypted (your UAT account needs this)</option><option value="json">Plain JSON (only if 2C2P says your account allows it)</option></select></div>
-      <div style="grid-column:span 2"><p class="field-hint" style="margin-top:26px">HTTP 415 with plain JSON = your account needs JOSE. Production always needs JOSE, sent from your server.</p></div>
     </div>
-    <details class="adv" id="joseBox" open><summary>JOSE keys (needed for the JOSE format)</summary>
-      <p class="field-hint">Your two private keys stay in this browser tab only (never stored, never sent). Use <b>UAT keys</b> here, never production keys. PEM or Base64; PKCS#8 or PKCS#1; PACO's keys may also be certificates.</p>
-      <div class="grid" style="margin-top:8px"><div><label for="kid">PACO key ID (kid)</label><input id="kid" autocomplete="off"></div></div>
-      <div class="keys">
-        <div><div class="keyhead"><label for="kPacoEnc">PACO encryption public key</label><button class="small" type="button" data-load="kPacoEnc">Load file</button></div><textarea id="kPacoEnc" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
-        <div><div class="keyhead"><label for="kPacoSig">PACO signing public key</label><button class="small" type="button" data-load="kPacoSig">Load file</button></div><textarea id="kPacoSig" spellcheck="false" placeholder="from 2C2P (UAT)"></textarea></div>
-        <div><div class="keyhead"><label for="kMerSig">Your signing private key</label><button class="small" type="button" data-load="kMerSig">Load file</button></div><textarea id="kMerSig" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
-        <div><div class="keyhead"><label for="kMerEnc">Your encryption private key</label><button class="small" type="button" data-load="kMerEnc">Load file</button></div><textarea id="kMerEnc" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></div>
-      </div>
-      <input id="keyFile" type="file" class="hidden">
-      <div class="row"><button class="small" id="checkKeys" type="button">Check keys</button>
-        <button class="small" id="genKeys" type="button">No keys yet? Generate my 2 key pairs</button>
-        <span class="hint" id="keyStatus"></span></div>
-      <div id="genOut" class="hidden">
-        <p class="field-hint"><b>Upload these two public keys to the PACO Portal</b> (UAT), then wait until 2C2P confirms. The private keys were filled in above and downloaded as files: keep them safe.</p>
-        <label for="genSigPub">Your signing public key (Base64)</label><textarea id="genSigPub" readonly></textarea>
-        <label for="genEncPub" style="margin-top:8px">Your encryption public key (Base64)</label><textarea id="genEncPub" readonly></textarea>
-      </div>
-    </details>
+    <p class="hint" style="margin-top:10px">Run this on the computer / network whose IP 2C2P allowlisted for UAT. Otherwise the connection is reset before PACO answers (not a code problem).</p>
   </section>
 
   <section class="card">
@@ -345,6 +326,163 @@ const PacoJose = (() => {
 
   return { importKeys, encryptRequest, decryptResponse, isCompactJwe, generateKeyPair, UAT_KID: '7664a2ed0dee4879bdfca0e8ce1ac313' };
 })();
+
+// PACO credentials panel for the HTML testers: values come ONLY from the merchant's credentials file
+// (customer/credentials.env, or the Node template's .env). Nothing is typed into the page and nothing
+// secret is written into the HTML file itself.
+//   [Open credentials.env]  pick the file (Chrome/Edge remember it: next time one click on "Reload")
+//   [Edit]                  notepad-style editor for the file; Save writes it back (Chrome/Edge) or downloads it
+//   [Generate my key pairs] inside the editor: two RSA-4096 pairs for JOSE; private keys go into the file,
+//                           public keys are shown to upload to the PACO Portal
+// Needs PacoJose (paco-jose-browser.js) for key generation and key checks.
+const PacoCreds = (() => {
+  const TEMPLATE = `# PACO credentials (UAT). Keep this file private: never share, commit or upload it.
+PACO_ENV=UAT
+PACO_API_KEY=
+PACO_OFFICE_ID=
+PACO_CURRENCY=THB
+
+# JOSE. PACO's key ID and public keys (from 2C2P, UAT)
+PACO_KEY_ID=7664a2ed0dee4879bdfca0e8ce1ac313
+PACO_ENCRYPTION_PUBLIC_KEY=
+PACO_SIGNING_PUBLIC_KEY=
+# Your private keys for UAT tests (one line, Base64 or PEM with \\n). Production keys stay on your server only.
+MERCHANT_SIGNING_PRIVATE_KEY=
+MERCHANT_ENCRYPTION_PRIVATE_KEY=
+
+# true = try plain JSON first in UAT; false = always JOSE (HTTP 415 with plain JSON means false)
+PACO_UAT_PLAIN_JSON=false
+`;
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const canPick = typeof window !== 'undefined' && 'showOpenFilePicker' in window;
+
+  function parseEnv(text) {
+    const env = {}; const lines = String(text).split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/); if (!m) continue;
+      let v = m[2];
+      if (/^"/.test(v) && !/^".*"$/.test(v)) { while (++i < lines.length) { v += '\n' + lines[i]; if (/"\s*$/.test(lines[i])) break; } }
+      env[m[1]] = v.replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/\\n/g, '\n').trim();
+    }
+    return env;
+  }
+  function setLine(text, name, value) {
+    const re = new RegExp(`^\\s*${name}\\s*=.*$`, 'm');
+    return re.test(text) ? text.replace(re, `${name}=${value}`) : text.replace(/\s*$/, '\n') + `${name}=${value}\n`;
+  }
+
+  // remember the picked file between visits (Chrome/Edge): IndexedDB holds the file handle, never its contents
+  const idb = (mode, fn) => new Promise((res) => {
+    try {
+      const r = indexedDB.open('paco-creds', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onsuccess = () => { try { const tx = r.result.transaction('h', mode); const q = fn(tx.objectStore('h')); tx.oncomplete = () => res(q?.result); tx.onerror = () => res(null); } catch { res(null); } };
+      r.onerror = () => res(null);
+    } catch { res(null); }
+  });
+
+  function mount(root, { onChange }) {
+    let handle = null, name = '', text = '', env = {}, reveal = false;
+    root.innerHTML = `
+      <div class="row" style="margin-top:0">
+        <button class="small" type="button" data-c="open">📂 Open credentials.env</button>
+        <button class="small hidden" type="button" data-c="reload">↻ Reload</button>
+        <button class="small" type="button" data-c="edit">✎ Edit</button>
+        <span class="hint" data-c="file">No file loaded yet.</span>
+      </div>
+      <div data-c="table" style="margin-top:10px"></div>
+      <input type="file" accept=".env,text/plain" class="hidden" data-c="input">
+      <dialog data-c="dlg" style="width:min(760px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-c="dlgTitle">credentials.env</b>
+          <span><button class="small" type="button" data-c="gen">🔑 Generate my 2 key pairs</button></span></div>
+        <p class="hint" style="margin:6px 0">One setting per line: <code>NAME=value</code>. Private keys on one line (Base64, or PEM with <code>\\n</code>).</p>
+        <textarea data-c="editor" spellcheck="false" style="min-height:340px;width:100%"></textarea>
+        <div data-c="genOut" class="hidden" style="margin-top:8px">
+          <p class="hint" style="margin:0 0 4px"><b>Upload these two public keys to the PACO Portal (UAT).</b> Their private keys were put into the file above: press Save.</p>
+          <label>Your signing public key (Base64)</label><textarea readonly data-c="pubSig" style="min-height:60px"></textarea>
+          <label style="margin-top:6px">Your encryption public key (Base64)</label><textarea readonly data-c="pubEnc" style="min-height:60px"></textarea>
+        </div>
+        <div class="row"><button class="primary" type="button" data-c="save" style="padding:9px 16px">Save</button>
+          <button class="small" type="button" data-c="cancel">Close</button><span class="hint" data-c="saveNote"></span></div>
+      </dialog>`;
+    const q = (k) => root.querySelector(`[data-c="${k}"]`);
+
+    function show() {
+      const k = env.PACO_API_KEY || '', o = env.PACO_OFFICE_ID || '';
+      const mask = (v) => !v ? '<span style="color:var(--err)">missing</span>' : reveal ? `<code>${esc(v)}</code>` : `<code>${'•'.repeat(Math.max(0, v.length - 4))}${esc(v.slice(-4))}</code>`;
+      const has = (v) => v ? '✓' : '<span style="color:var(--err)">missing</span>';
+      const keyNote = k && !/^[0-9a-fA-F]{32}$/.test(k) ? ' <span style="color:var(--warn)">⚠ not 32 hex characters: check it</span>' : '';
+      q('table').innerHTML = !name ? '' : `
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0;width:44%">Environment</td><td>${esc(env.PACO_ENV || 'UAT')}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">API key</td><td>${mask(k)}${keyNote} <button class="small" type="button" data-c="eye" style="padding:1px 8px">${reveal ? 'Hide' : 'Show'}</button></td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Office ID</td><td>${mask(o)}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO key ID (kid)</td><td>${env.PACO_KEY_ID ? `<code>${esc(env.PACO_KEY_ID)}</code>` : has('')}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">PACO public keys (encryption · signing)</td><td>${has(env.PACO_ENCRYPTION_PUBLIC_KEY)} · ${has(env.PACO_SIGNING_PUBLIC_KEY)}</td></tr>
+          <tr><td style="color:var(--muted);padding:3px 8px 3px 0">Your private keys (signing · encryption)</td><td>${has(env.MERCHANT_SIGNING_PRIVATE_KEY)} · ${has(env.MERCHANT_ENCRYPTION_PRIVATE_KEY)}</td></tr>
+        </table>`;
+      const eye = q('eye'); if (eye) eye.onclick = () => { reveal = !reveal; show(); };
+      q('file').textContent = name ? `Loaded: ${name}${handle ? '' : ' (read-only copy: Save downloads a new file)'}` : 'No file loaded yet.';
+    }
+    function apply(newText, newName) { text = newText; name = newName; env = parseEnv(text); show(); onChange(env, name); }
+
+    async function openFile() {
+      if (canPick) {
+        try {
+          [handle] = await window.showOpenFilePicker({ types: [{ description: 'credentials.env', accept: { 'text/plain': ['.env', '.txt'] } }], excludeAcceptAllOption: false });
+          await idb('readwrite', (s) => s.put(handle, 'file'));
+          apply(await (await handle.getFile()).text(), handle.name);
+        } catch (e) { if (e.name !== 'AbortError') q('file').textContent = '✗ ' + e.message; }
+      } else q('input').click();
+    }
+    q('input').onchange = async (e) => { const f = e.target.files[0]; if (f) { handle = null; apply(await f.text(), f.name); } e.target.value = ''; };
+    q('open').onclick = openFile;
+    q('reload').onclick = async () => {
+      try {
+        if ((await handle.queryPermission({ mode: 'read' })) !== 'granted' && (await handle.requestPermission({ mode: 'read' })) !== 'granted') return;
+        apply(await (await handle.getFile()).text(), handle.name);
+      } catch (e) { q('file').textContent = '✗ ' + e.message + ' Use Open instead.'; }
+    };
+    q('edit').onclick = () => {
+      q('editor').value = name ? text : TEMPLATE; q('dlgTitle').textContent = name || 'credentials.env (new)';
+      q('genOut').classList.add('hidden'); q('saveNote').textContent = ''; q('dlg').showModal();
+    };
+    q('cancel').onclick = () => q('dlg').close();
+    q('gen').onclick = async () => {
+      const cur = parseEnv(q('editor').value);
+      if ((cur.MERCHANT_SIGNING_PRIVATE_KEY || cur.MERCHANT_ENCRYPTION_PRIVATE_KEY) && !confirm('Replace the private keys already in the file? Only do this if the old public keys are not in use.')) return;
+      q('saveNote').textContent = 'Generating two RSA-4096 key pairs… (a few seconds)';
+      const s = await PacoJose.generateKeyPair(), en = await PacoJose.generateKeyPair();
+      const oneLine = (pem) => pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+      let t = q('editor').value;
+      t = setLine(t, 'MERCHANT_SIGNING_PRIVATE_KEY', oneLine(s.privatePem));
+      t = setLine(t, 'MERCHANT_ENCRYPTION_PRIVATE_KEY', oneLine(en.privatePem));
+      q('editor').value = t; q('pubSig').value = s.publicBase64; q('pubEnc').value = en.publicBase64;
+      q('genOut').classList.remove('hidden'); q('saveNote').textContent = 'Keys added to the file. Press Save.';
+    };
+    q('save').onclick = async () => {
+      const t = q('editor').value;
+      try {
+        if (!handle && canPick) handle = await window.showSaveFilePicker({ suggestedName: 'credentials.env', types: [{ description: 'credentials.env', accept: { 'text/plain': ['.env'] } }] });
+        if (handle) {
+          if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('No permission to write the file.');
+          const w = await handle.createWritable(); await w.write(t); await w.close();
+          await idb('readwrite', (s) => s.put(handle, 'file'));
+          apply(t, handle.name); q('saveNote').textContent = 'Saved ✓'; setTimeout(() => q('dlg').close(), 600);
+        } else {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'credentials.env'; a.click(); URL.revokeObjectURL(a.href);
+          apply(t, 'credentials.env (downloaded)');
+          q('saveNote').textContent = 'Downloaded. Move it to paco-integration/customer/credentials.env (replace the old one).';
+        }
+      } catch (e) { if (e.name !== 'AbortError') q('saveNote').textContent = '✗ ' + e.message; }
+    };
+    // a file picked on an earlier visit: one click on Reload (the browser asks permission again)
+    if (canPick) idb('readonly', (s) => s.get('file')).then((h) => { if (h) { handle = h; q('reload').classList.remove('hidden'); q('reload').textContent = `↻ Reload ${h.name}`; } });
+    show();
+    return { loadText: (t, n = 'credentials.env') => { handle = null; apply(t, n); }, env: () => env };
+  }
+  return { mount, parseEnv, setLine, TEMPLATE };
+})();
 </script>
 <script>
 (() => {
@@ -357,41 +495,17 @@ const PacoJose = (() => {
   async function joseKeys() {
     const k = { pacoEncryptionPublicKey: $('kPacoEnc').value, pacoSigningPublicKey: $('kPacoSig').value, merchantSigningPrivateKey: $('kMerSig').value, merchantEncryptionPrivateKey: $('kMerEnc').value };
     const missing = [['kPacoEnc', 'PACO encryption public key'], ['kPacoSig', 'PACO signing public key'], ['kMerSig', 'your signing private key'], ['kMerEnc', 'your encryption private key']].filter(([id]) => !$(id).value.trim()).map(([, n]) => n);
-    if (missing.length) { $('joseBox').open = true; throw new Error(`JOSE needs all four keys. Missing: ${missing.join(', ')}.`); }
+    if (missing.length) throw new Error(`JOSE needs all four keys in your credentials file. Missing: ${missing.join(', ')}. Use ✎ Edit (it can also generate your key pairs).`);
     if (!/^[0-9a-f]{32}$/i.test($('kid').value.trim())) throw new Error('PACO key ID (kid) must be 32 hexadecimal characters.');
     return PacoJose.importKeys(k);
   }
-  document.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => { $('keyFile').dataset.target = b.dataset.load; $('keyFile').click(); }));
-  $('keyFile').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) $(e.target.dataset.target).value = (await f.text()).trim(); e.target.value = ''; });
-  $('checkKeys').addEventListener('click', async () => {
-    try { await joseKeys(); $('keyStatus').textContent = 'All four keys read ✓ (whether PACO accepts them shows on the first call)'; }
-    catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
-  });
-  $('genKeys').addEventListener('click', async () => {
-    if (($('kMerSig').value.trim() || $('kMerEnc').value.trim()) && !confirm('Replace the private keys already filled in?')) return;
-    $('keyStatus').textContent = 'Generating two RSA-4096 key pairs… (a few seconds)';
-    try {
-      const sig = await PacoJose.generateKeyPair(), encp = await PacoJose.generateKeyPair();
-      $('kMerSig').value = sig.privatePem.trim(); $('kMerEnc').value = encp.privatePem.trim();
-      $('genSigPub').value = sig.publicBase64; $('genEncPub').value = encp.publicBase64; $('genOut').classList.remove('hidden');
-      for (const [name, text] of [['merchant-signing-private.pem', sig.privatePem], ['merchant-encryption-private.pem', encp.privatePem], ['merchant-signing-public.pem', sig.publicPem], ['merchant-encryption-public.pem', encp.publicPem]]) {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
-      }
-      $('keyStatus').textContent = 'Done ✓ Upload the two public keys to the PACO Portal.';
-    } catch (e) { $('keyStatus').textContent = '✗ ' + e.message; }
-  });
-  // credentials.env: API key, office ID, PACO key ID and public keys (your private keys: Load file)
-  $('loadEnv').addEventListener('click', () => $('envFile').click());
-  $('envFile').addEventListener('change', async (e) => {
-    const f = e.target.files[0]; if (!f) return; const env = {};
-    for (const line of (await f.text()).split(/\r?\n/)) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, ''); }
-    const set = (id, v) => { if (v) $(id).value = v; };
-    set('apiKey', env.PACO_API_KEY); set('officeId', env.PACO_OFFICE_ID); set('kid', env.PACO_KEY_ID);
-    set('kPacoEnc', env.PACO_ENCRYPTION_PUBLIC_KEY); set('kPacoSig', env.PACO_SIGNING_PUBLIC_KEY);
-    set('kMerSig', env.MERCHANT_SIGNING_PRIVATE_KEY); set('kMerEnc', env.MERCHANT_ENCRYPTION_PRIVATE_KEY);
-    e.target.value = '';
-    $('keyStatus').textContent = `Loaded ${f.name}: ${env.PACO_API_KEY ? 'API key ✓' : 'API key missing'} · ${env.PACO_OFFICE_ID ? 'office ID ✓' : 'office ID missing'} · ${env.PACO_ENCRYPTION_PUBLIC_KEY && env.PACO_SIGNING_PUBLIC_KEY ? 'PACO keys ✓' : 'PACO keys missing'}`;
-  });
+  PacoCreds.mount($('creds'), { onChange(env) {
+    $('apiKey').value = env.PACO_API_KEY || ''; $('officeId').value = env.PACO_OFFICE_ID || '';
+    $('kid').value = env.PACO_KEY_ID || PacoJose.UAT_KID;
+    $('kPacoEnc').value = env.PACO_ENCRYPTION_PUBLIC_KEY || ''; $('kPacoSig').value = env.PACO_SIGNING_PUBLIC_KEY || '';
+    $('kMerSig').value = env.MERCHANT_SIGNING_PRIVATE_KEY || ''; $('kMerEnc').value = env.MERCHANT_ENCRYPTION_PRIVATE_KEY || '';
+    $('fmt').value = /^(true|1|yes)$/i.test(env.PACO_UAT_PLAIN_JSON || '') ? 'json' : 'jose';
+  } });
 
 
   // ---------- profile defaults (customer-example.md, corrected values) ----------
@@ -632,8 +746,8 @@ const PacoJose = (() => {
     const base = $('baseUrl').value.trim().replace(/\/$/, '');
     let method = 'POST', url, body = null;
     try {
-      if (!key || key.startsWith('__')) throw new Error('API key missing: check customer/credentials.env.');
-      if (api !== 'inquiry' && api !== 'void' && !$('officeId').value.trim()) throw new Error('Office ID missing: check customer/credentials.env.');
+      if (!key) throw new Error('No API key: click 📂 Open credentials.env and pick paco-integration/customer/credentials.env.');
+      if (api !== 'inquiry' && api !== 'void' && !$('officeId').value.trim()) throw new Error('No office ID: add PACO_OFFICE_ID to credentials.env (✎ Edit).');
       if (api === 'inquiry') {
         method = 'GET';
         url = `${base}/Inquiry/transactionStatus?orderNo=${encodeURIComponent(orderOk($('inqOrder').value.trim()))}`;

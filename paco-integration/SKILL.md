@@ -14,7 +14,7 @@ Before anything else, look in `customer/`:
 - **`customer/customer-example.md` exists:** this skill was delivered to that merchant. Read it first and use it all the way through: their name and objective, the APIs in scope, and **the values it lists for each API** (including dummy values for data they don't have yet) are your starting point for answers, payloads, pages and tests. Greet them by name and offer the options in its scope.
   - **The references win.** If a value or rule in the profile disagrees with `references/` (the confirmed PACO rules), send the corrected value, and tell the merchant what you changed and why (one line each). Never pass on a value you know is wrong.
   - **Dummy values** are for getting connected in UAT. Keep a list of them and remind the merchant to replace them before go-live (the profile's *To agree later* list).
-- **`customer/credentials.env` exists:** use it for every test, generated page and config, **filled in automatically** (HTML pages: put the values in and name the file `*.local.html` and save it in `customer/`, which is git-ignored; Node: `--env-file=customer/credentials.env` or copy it to `.env`). **Never show its values in chat**: say only "API key ✓, office ID ✓". Remind them once not to share `*.local.html` files.
+- **`customer/credentials.env` exists:** use it for every test, generated page and config. **HTML pages never contain the values and have no fields to type them:** they include the credentials panel (`templates/html/paco-credentials-browser.js`, inline): *📂 Open credentials.env* reads the file (Chrome/Edge remember it), *✎ Edit* changes it like Notepad and saves it back, and can generate the JOSE key pairs into it. Node: `--env-file=customer/credentials.env` or copy it to `.env`. **Never show its values in chat**: say only "API key ✓, office ID ✓".
 - **Neither:** a general merchant. Use the references as usual.
 More: `customer/README.md`.
 
@@ -82,6 +82,7 @@ These protect the merchant's money, their customers' card data and their credent
 | Executive proposal deck template (fill in the merchant's details) | `templates/slides/paco-executive-deck.html` |
 | **Ready-to-open HTML file (default for trying things):** API tester (prePaymentUi, nonUi with OTP page, Inquiry; plain JSON or JOSE; can generate the merchant's key pairs), restyled to the merchant's look when they share their page | `templates/html/paco-tester.html` |
 | Browser JOSE code (WebCrypto, no library) to paste inline into any HTML page that sends payments | `templates/html/paco-jose-browser.js` |
+| Credentials panel for HTML pages (open / edit / save `credentials.env`, generate key pairs; no typed or embedded secrets), inline with the JOSE code | `templates/html/paco-credentials-browser.js` |
 | Working Node.js integration template (server side, for the real site; ask about Node.js first) | `templates/node/` |
 
 ## 4. Option 1: answer questions

@@ -10,7 +10,7 @@ The skill itself is the same for every merchant. 2C2P can add two files here for
 ## How the AI uses them (SKILL.md → *Customer profile*)
 - **No `customer-example.md`:** general merchant. Use the references as usual.
 - **`customer-example.md` present:** read it first. Its values are the starting point for answers, payloads and pages. If anything in it disagrees with `references/` (the confirmed PACO rules), **the references win**: send the corrected value and tell the merchant what changed and why.
-- **`credentials.env` present:** use it for every test and every generated page or config, filled in automatically. **Never show its values in chat**: say only "API key ✓, office ID ✓". Pages that contain the values are named `*.local.html` and must not be shared.
+- **`credentials.env` present:** use it for every test and every generated page or config. HTML pages don't contain the values: click **📂 Open credentials.env** in the page and pick this file (Chrome/Edge remember it), or **✎ Edit** to change it like Notepad (it can also generate your JOSE key pairs into it). **Never show its values in chat**: say only "API key ✓, office ID ✓".
 
 ## Keep the secrets safe
 - `credentials.env` must **never** be committed, uploaded, zipped with the skill, or pasted into a chat. `.gitignore` here already excludes it.
