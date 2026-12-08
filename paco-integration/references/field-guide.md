@@ -5,7 +5,7 @@ Per-API tables: `fields/<api>.md` (same rules, plus field-specific detail). Busi
 Explain these to merchants as recommendations ("use …"). There's no need to explain why.
 
 ## General
-- Copy field names exactly. Unknown names are ignored **with no error**, so a typo means the value isn't used. (Seen in UAT: a payment sent with `purchaseItems` instead of `purchaseItemize` passed even though its items didn't add up to the total: the items were simply dropped. A test that "works" with a misspelled block proves nothing about that block.)
+- Copy field names exactly. Unknown names are ignored **with no error**, so a typo means the value isn't used. A test that "works" with a misspelled block proves nothing about that block: the block was simply dropped.
 - An empty string `""` counts as "not sent".
 - A wrong format or length usually returns **`PC-B051800`**. The message names the field (JSON path).
 

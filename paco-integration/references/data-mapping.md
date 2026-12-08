@@ -25,7 +25,7 @@ Use this when the merchant shows what data they have (a screenshot of their chec
 | Last / family name | `personName.lastName` | ≤ 30 |
 | Full name in English | `personName.fullName` | ≤ 100, English letters only |
 | Email | `email` | ASCII, ≤ 100 recommended |
-| Mobile phone country (+65) | `mobilePhoneCountryCode` | digits only, no `+`: `"65"` |
+| Mobile phone country (+66) | `mobilePhoneCountryCode` | digits only, no `+`: `"66"` |
 | Mobile phone number | `mobilePhone` | **national number without country code**: `0830753193` |
 | Office / business phone | `businessPhoneCountryCode` + `businessPhone` | same rules |
 Business meaning: `business-concepts.md` → Payer details. Rules: `fields/prepaymentui.md` → Payer.
@@ -94,17 +94,17 @@ Ask briefly, one group at a time, and map the answers:
 8. Airline or travel bookings? → PNR and `airlineData`.
 9. Your own card form? → `/nonUi` (card + device data, PCI DSS).
 
-## Worked example: an airline passenger and contact form
-Form fields: Passenger 1 - Adult · Title Mr · First/given name · Last/family name · "under 18" · frequent flyer programme and number · phone type Mobile · country Singapore (+65) · phone number · SMS/WhatsApp updates · email · marketing opt-in.
+## Worked example: a generic airline passenger and contact form
+Form fields: Passenger 1 (adult) · Title · First / last name · loyalty programme number · mobile phone country + number · email · newsletter opt-in.
 
 | Form | PACO |
 |---|---|
-| Passenger 1 - Adult | `airlineData.passengers[0].sequenceNo: 1`, `type: "ADT"` |
-| Title Mr | `passengers[0].title: "Mr"`, `generalPayerDetails.personName.title: "Mr"` |
+| Passenger 1 (adult) | `airlineData.passengers[0].sequenceNo: 1`, `type: "ADT"` |
+| Title | `passengers[0].title`, `generalPayerDetails.personName.title` |
 | First / last name | `passengers[0].firstName` / `lastName` (≤ 64) and `generalPayerDetails.personName.firstName` / `lastName` (≤ 30) |
-| Under 18 | doesn't decide the type alone: use the passenger type from the booking (Adult `ADT`, Child `CNN`, Infant `INF`) |
-| Mobile, Singapore (+65), 91234567 | `generalPayerDetails.mobilePhoneCountryCode: "65"`, `mobilePhone: "91234567"`; `passengers[0].mobileNo: "6591234567"` |
+| Passenger type | from the booking (Adult `ADT`, Child `CNN`, Infant `INF`), not from an age tick-box alone |
+| Mobile, Thailand (+66), 0812345678 | `generalPayerDetails.mobilePhoneCountryCode: "66"`, `mobilePhone: "0812345678"`; `passengers[0].mobileNo: "66812345678"` |
 | Email | `generalPayerDetails.email` and `passengers[0].email` |
 | First passenger is the primary contact and pays | `passengers[0].isPurchaser: true` |
-| Frequent flyer programme / number, SMS/WhatsApp, marketing opt-in | don't send |
+| Loyalty programme number, newsletter opt-in | don't send |
 Then the AI adds what `airlineData` also needs (PNR, booking date, flight segments, `billingAddress`) or, if those aren't available yet, sends only `generalPayerDetails` and leaves `airlineData` out.

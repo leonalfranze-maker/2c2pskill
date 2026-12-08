@@ -35,7 +35,7 @@ Blank cells: not stated on the Dev Zone; try `123` and a future date.
 - Whether the OTP page appears depends on `request3dsFlag` (`"N"` / `"Y"` / `"Y-Strict"`, case-sensitive) and, when it's not sent, on the office setting. [DZ]
 - `"Y"` asks for 3DS, but **doesn't guarantee an OTP page**: the card may be authenticated without a challenge (frictionless). If you need the OTP step for a demo and don't see it, try the other test card or ask 2C2P.
 - If the office has no channel matching your `request3dsFlag` value → `PC-B050035` / `PC-B050036`. Drop the flag or ask 2C2P.
-- `PC-B050035` with everything else right: the routing may not accept **purchase items** (or airline data, the card, the amount). Resend without `purchaseItemize` to check (`troubleshooting.md`).
+- `PC-B050035` with everything else right: the routing doesn't match something in the request (purchase items, airline data, the card, the amount). Change one part at a time to find it (`troubleshooting.md`).
 
 ## Network
 - UAT only accepts allowlisted source IPs. A blocked machine gets **TLS connection reset** with no HTTP status. [UAT]
@@ -49,7 +49,7 @@ Blank cells: not stated on the Dev Zone; try `123` and a future date.
 | Backend notification to `backendUrl` | **no**: PACO can't reach localhost, and it doesn't retry. Use a tunnel (public HTTPS URL), or confirm the result with the Inquiry API |
 
 ## Plain JSON in UAT
-Many UAT accounts accept `application/json` (no encryption): use it for the **first** call to prove credentials, network and fields. **Some UAT accounts require JOSE and answer HTTP 415** to plain JSON (seen in UAT, Dec 2026): then test with JOSE from the start. Either way, test with JOSE before production. Production rejects plain JSON (HTTP 415).
+Many UAT accounts accept `application/json` (no encryption): use it for the **first** call to prove credentials, network and fields. **Some UAT accounts require JOSE and answer HTTP 415** to plain JSON: then test with JOSE from the start. Either way, test with JOSE before production. Production rejects plain JSON (HTTP 415).
 
 ## Definition of done for a UAT test
 1. `/prePaymentUi` returns a `paymentPageURL`.

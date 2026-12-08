@@ -9,7 +9,7 @@ When the AI builds or adapts a page for the merchant (checkout, passenger/contac
 
 ## nonUi payment page
 This is the page **the merchant's customers will see**, so it looks like a real payment step of their site, not like a tester:
-- **Their frame:** header colours, progress steps (e.g. "1 Flights · 2 Passengers · … · 5 Payment" with *Payment* active), headings, fonts, card/box style.
+- **Their frame:** header colours, progress steps (e.g. "1 Cart · 2 Details · 3 Payment" with *Payment* active), headings, fonts, card/box style.
 - **Order summary** in their style (what's paid, the amount).
 - **Card form** in the middle: card number, expiry (MMYY), CVV, name on card, in their input style.
 - **Their pay button and wording** (e.g. "Pay now", "Make payment"): relabel freely.

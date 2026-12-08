@@ -1,13 +1,14 @@
 # UATP One: PACO integration kit
 
-## 1. Unzip
-You get this structure:
+## 1. Where things are
+This file is in `paco-integration/customer/`. After unzipping you have:
 
 ```
 paco-integration/
 ├── SKILL.md                      ← the AI skill (give this whole folder to your AI assistant)
 ├── references/  templates/       ← PACO rules and templates the AI uses
-└── customer/                     ← YOUR files
+└── customer/                     ← YOUR files (this folder)
+    ├── START-HERE.md             ← this guide
     ├── customer-example.md       ← your profile: setup, values per API, known errors
     ├── uatp-integration-spec.html← the integration spec for your developers and QA (open in a browser)
     ├── uatp-tester.html          ← test page: send nonUi / Inquiry / Void / Refund in UAT

@@ -23,7 +23,7 @@ let cfg;
 try { cfg = loadConfig(); } catch (e) { console.error(`✗ ${e.message}\n  Run \`npm run doctor\` for a full check.`); process.exit(1); }
 if (api === 'nonui' && cfg.pacoEnv === 'PRD') { console.error('nonui test with test cards is for UAT only.'); process.exit(2); }
 const keys = hasJoseKeys(cfg) ? await loadKeys(cfg) : null;
-const order = { amount, productDescription: `Skill POC ${api}`, request3dsFlag: opt('--3ds') };
+const order = { amount, productDescription: `Test payment ${api}`, request3dsFlag: opt('--3ds') };
 const mask = (n) => n.replace(/^(\d{6})\d+(\d{4})$/, '$1******$2');
 
 console.log(`→ ${api} | ${cfg.pacoEnv} ${cfg.pacoBaseUrl} | officeId set | ${cfg.plainJson ? 'plain JSON' : 'JOSE'}`);

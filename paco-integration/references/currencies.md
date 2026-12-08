@@ -1,6 +1,6 @@
 # Currencies accepted by PACO
 
-Source: PACO currency list, exported 2026-11-22, 155 currencies. The decimal places match ISO 4217.
+Source: PACO currency list, 155 currencies. The decimal places match ISO 4217.
 
 ## Rules
 - `currencyCode` = the **alphabetic** code (column *Code*), uppercase. **Never send the numeric code.** It's listed only so you can map a merchant system that stores numeric codes (e.g. `764` → `THB`).

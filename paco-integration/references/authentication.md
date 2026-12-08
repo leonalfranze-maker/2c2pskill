@@ -21,7 +21,7 @@ Never put any of these values in source code, in this skill, or in chat.
 ## Body format: JOSE in PRD; in UAT it depends on the account
 | Env | `application/json` (plain) | `application/jose` (signed + encrypted) |
 |---|---|---|
-| UAT | accepted for **some** accounts; others answer **HTTP 415** (seen in UAT, Dec 2026) | accepted |
+| UAT | accepted for **some** accounts; others answer **HTTP 415** | accepted |
 | PRD | **rejected, HTTP 415** | **required** |
 
 How to use this:
