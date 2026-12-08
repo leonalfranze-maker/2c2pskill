@@ -24,6 +24,7 @@ UATP's flow only works if the office is set up for it. Put any unconfirmed item 
 | No 3DS | 3DS settings in the PACO Portal (payment routing, PSP profile) allow `N` | `PC-B050035` / `PC-B050036` |
 | **No capture call** | **Auto settlement** | payments stay at `A` / `PA` (approved, never captured) |
 | Ticket items | purchase item type `ticket` set up on the office | `PC-B050041` |
+| Ticket items | the office's **payment routing accepts payments with purchase items** (seen in UAT 2026-12-08: same payment passes without `purchaseItemize`, fails with a `ticket` item) | `PC-B050035` (no payment routing) |
 | Refunds by API | **enabled** (off by default) | every refund fails with `PC-B050096` |
 | Refund maker | a `localMakerChecker.maker.username` value (UATP's system name) | `PC-B050039` |
 | Cards | Visa and Mastercard enabled | `PC-B051402` |

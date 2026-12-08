@@ -46,7 +46,7 @@ Required with airline data (Line1, City, PostCode, Country).
 | Order / invoice / booking number | `orderNo` | 1–40 of `A–Z a–z 0–9 - _ +` (no spaces or dots), unique per company |
 | What's bought (airlines: the PNR) | `productDescription` | ≤ 50, one line |
 | Total and currency | `transactionAmount` | alphabetic currency, decimals per `currencies.md`, 12-digit `amountText` |
-| Cart lines of different types (ticket, insurance, baggage…) | `purchaseItemize[]` | only types agreed with your PO; items add up to the total |
+| Cart lines of different types (ticket, insurance, baggage…) | `purchaseItemize[]` | only types agreed with your PO; items add up to the total. The office's payment routing must also accept itemized payments, otherwise `PC-B050035` |
 | Customer's language | `apiRequest.language` | `xx-XX`, e.g. `th-TH` |
 | Pay-by time | `paymentExpiryDateTime` | UTC `Z` |
 | Your own extra data | `userDefined1–10` | only as agreed with your PO |

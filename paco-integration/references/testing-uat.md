@@ -35,6 +35,7 @@ Blank cells: not stated on the Dev Zone; try `123` and a future date.
 - Whether the OTP page appears depends on `request3dsFlag` (`"N"` / `"Y"` / `"Y-Strict"`, case-sensitive) and, when it's not sent, on the office setting. [DZ][2C2P confirmed]
 - `"Y"` asks for 3DS, but **doesn't guarantee an OTP page**: the card may be authenticated without a challenge (frictionless). If you need the OTP step for a demo and don't see it, try the other test card or ask 2C2P.
 - If the office has no channel matching your `request3dsFlag` value → `PC-B050035` / `PC-B050036`. Drop the flag or ask 2C2P.
+- `PC-B050035` with everything else right: the routing may not accept **purchase items** (or airline data, the card, the amount). Resend without `purchaseItemize` to check (`troubleshooting.md`).
 
 ## Network
 - UAT only accepts allowlisted source IPs. A blocked machine gets **TLS connection reset** with no HTTP status. [2C2P confirmed][UAT]

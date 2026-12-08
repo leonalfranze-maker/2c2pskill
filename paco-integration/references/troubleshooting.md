@@ -49,6 +49,7 @@ Codes and meanings are from the Dev Zone. The **Action / Usual fix** columns are
 | `PC-B054201` / `PC-B054204` / `PC-B054205` / `PC-B054206` | DCC/MCP: missing quote ID / same-currency amounts differ / amounts don't match the quote / missing `originalTransactionAmount` | `fields/nonui.md` → Currency conversion |
 | `PC-B055501` / `PC-B055502` / `PC-B055503` | merchant-initiated payment: bad or missing `previousPaymentId` / 3DS requested with `M` | `fields/nonui.md` → Merchant-initiated |
 | `PC-B052010` | `terminalId` doesn't match your setup | leave `terminalId` out |
+| `PC-B050035` | no payment routing on the office matches this payment | The office's routing doesn't accept something in the request: payment type, card (BIN / issuing country), amount range, `request3dsFlag`, or **purchase items** (seen in UAT: the same payment passed without `purchaseItemize` and failed with a `ticket` item). Find which: remove optional blocks one at a time (`purchaseItemize`, `airlineData` + `billingAddress`), then try another card / amount. Tell the PO which part fails so 2C2P can set up the routing. |
 | `PC-B050033` | duplicate payment | this `orderNo` already has an approved/settled/voided payment, or one still in progress. See *orderNo reuse* in `payment-apis.md`. |
 | `PC-B050030` | 3DS authentication failed | customer failed OTP. Show failed, allow retry. |
 | `PC-B050031` / `PC-B050032` | authorization failed / call to acquirer failed | declined or acquirer down. Show failed. |
